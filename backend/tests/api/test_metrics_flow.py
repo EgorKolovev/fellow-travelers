@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import AuditReason, Event, JobKind, JobStatus, User
 from app.observability.metrics import MatchTrigger, PlacementKind
 from app.services.jobs import JobOutcome, observe_queue, process_next
-from tests.api.test_applications import act, apply, body, get_app, join, put_app, trip_at
-from tests.api.test_trips import patch_trip
+from tests.api.applications.helpers import act, apply, body, get_app, join, put_app, trip_at
+from tests.api.trips.helpers import patch_trip
 from tests.factories import make_event, make_membership, make_trip, make_user
 from tests.helpers.jobs import shared_session_factory
 from tests.helpers.metrics import label_values, sample, total
