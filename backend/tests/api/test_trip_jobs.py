@@ -15,10 +15,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import AuditLog, Event, JobKind, JobStatus, Trip, User
 from app.services.jobs import JobOutcome, process_next
+from tests.api.applications.helpers import apply, get_app, join
 from tests.api.conftest import USER_TELEGRAM_ID
-from tests.api.test_applications import apply, get_app, join
-from tests.api.test_history import get_history, items_of
-from tests.api.test_trips import patch_trip
+from tests.api.history.helpers import get_history, items_of
+from tests.api.trips.helpers import patch_trip
 from tests.factories import (
     get_location,
     make_event,

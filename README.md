@@ -32,6 +32,7 @@ make dev         # каждый раз: бэкенд (:8000) и фронт (:517
 | `make db` / `make db-stop` | Поднять / остановить Postgres (данные сохраняются в volume) |
 | `make migrate`, `make seed` | Миграции, справочник аэропортов и вокзалов |
 | `make test`, `make check` | Тесты; все проверки бэкенда и фронта (как перед коммитом и в CI) |
+| `make test-backend-e2e` | Сквозные API-тесты бэкенда (`backend/tests/e2e`; сначала `make db`) |
 | `make lock`, `make lock-check` | Обновить и проверить `backend/requirements*.lock` после правки зависимостей в `pyproject.toml` (нужен uv) |
 
 Как это устроено: бэкенд принимает только initData, подписанную `BOT_TOKEN`. В dev токен — любая строка
@@ -41,4 +42,5 @@ make dev         # каждый раз: бэкенд (:8000) и фронт (:517
 Проверка внутри настоящего Telegram (бот, туннель, BotFather) — в [frontend/README.md](frontend/README.md#запуск-внутри-telegram).
 
 Браузерные E2E-тесты Playwright запускаются отдельно и вручную: `make test-e2e` или
-**Actions → E2E (manual) → Run workflow**. Настройка окружения и отладка — [docs/e2e.md](docs/e2e.md).
+**Actions → E2E (manual) → Run workflow**. Backend E2E — `make test-backend-e2e`.
+Настройка окружения, состав слоёв и отладка — [docs/e2e.md](docs/e2e.md).
