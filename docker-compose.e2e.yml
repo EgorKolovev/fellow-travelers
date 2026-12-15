@@ -13,6 +13,7 @@ x-backend: &backend
     INIT_DATA_MAX_AGE_SECONDS: "86400"
     YANDEX_RASP_API_KEY: ""
     YANDEX_RASP_POLL_BUDGET: "0"
+    YANDEX_GO_TRACKING_ID: e2e-tracking-id
 
 services:
   db:
