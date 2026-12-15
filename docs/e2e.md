@@ -5,11 +5,13 @@ Playwright. Они дополняют друг друга и не дублиру
 
 ## Два уровня E2E
 
-- **Backend E2E (pytest)** — `backend/tests/e2e/`: сценарии проходят через настоящий HTTP API,
+- **Backend E2E (pytest)** — `backend/tests/e2e/`: сценарии pre-MVP, MVP и поездов
+  (`test_pre_mvp.py`, `test_mvp.py`, `test_trains.py`) проходят через настоящий HTTP API,
   PostgreSQL и воркер (в тестах воркер вызывается напрямую), проверяют контракт ответов и
-  инварианты БД. Запуск отдельно: `make test-backend-e2e` (нужна тестовая БД: локально
-  поднять `make db`, в CI используются `TEST_DATABASE_URL` и postgres-service). Эти же тесты
-  входят и в обычный `pytest`.
+  инварианты БД. Сценарий поездов покрывает ручные поезда с вокзалами, поиск и сохранение
+  поезда у поставщика, подбор и пересчёт после задержки. Запуск отдельно:
+  `make test-backend-e2e` (нужна тестовая БД: локально поднять `make db`, в CI используются
+  `TEST_DATABASE_URL` и postgres-service). Эти же тесты входят и в обычный `pytest`.
 - **Full-stack E2E (Playwright)** — `frontend/e2e/`: браузерный фронт (Vite), настоящий FastAPI,
   PostgreSQL, worker и ручные рейсы из `docker-compose.e2e.yml`. Запуск:
   `make test-e2e`.

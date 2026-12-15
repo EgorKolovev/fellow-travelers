@@ -81,6 +81,19 @@ async def airport_id(client: AsyncClient, code: str) -> str:
     return str(found["id"])
 
 
+async def station_id(client: AsyncClient, code: str) -> str:
+    response = await call(
+        client,
+        "GET",
+        "/locations",
+        ADMIN,
+        expect=200,
+        params={"q": code, "kind": "station"},
+    )
+    (found,) = [item for item in response.json() if item["code"] == code]
+    return str(found["id"])
+
+
 async def create_event(client: AsyncClient, title: str, **extra: Any) -> tuple[str, str]:
     """Админ создаёт группу и берёт приглашение; возвращает (event_id, код)."""
     payload = {
@@ -125,6 +138,38 @@ async def add_trip(
         event_id=event_id,
     )
     return str(response.json()["id"])
+
+
+async def add_train(
+    client: AsyncClient,
+    event_id: str,
+    number: str,
+    *,
+    departure_code: str = "MOW-LEN",
+    arrival_code: str = "SPB-MOS",
+    departure_at: str = "2026-11-12T07:00:00",
+    arrival_at: str = "2026-11-12T10:00:00",
+) -> dict[str, Any]:
+    """Админ добавляет ручной поезд; время без смещения — по таймзоне вокзала."""
+    payload = {
+        "mode": "train",
+        "number": number,
+        "departure_location_id": await station_id(client, departure_code),
+        "arrival_location_id": await station_id(client, arrival_code),
+        "scheduled_departure": departure_at,
+        "scheduled_arrival": arrival_at,
+    }
+    response = await call(
+        client,
+        "POST",
+        "/events/{event_id}/trips",
+        ADMIN,
+        expect=201,
+        json=payload,
+        event_id=event_id,
+    )
+    data: dict[str, Any] = response.json()
+    return data
 
 
 async def join(client: AsyncClient, session: AsyncSession, who: Person, code: str) -> None:
