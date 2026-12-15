@@ -25,7 +25,7 @@ DEV_USERS ?= 3
 LOCK_FLAGS := --universal --generate-hashes --python-version 3.12
 
 .DEFAULT_GOAL := help
-.PHONY: help dev-setup dev db db-stop migrate seed dev-users backend worker frontend check test test-backend lint fmt-check typecheck lock lock-check
+.PHONY: help dev-setup dev db db-stop migrate seed dev-users backend worker frontend check test test-backend test-backend-e2e lint fmt-check typecheck lock lock-check
 .PHONY: ansible-setup ansible-check ansible-bootstrap
 .PHONY: e2e-up e2e-down test-e2e
 
@@ -112,6 +112,9 @@ test: $(VENV_OK) $(FRONTEND)/node_modules db ## Тесты бэкенда и ф�
 # БД не пререквизит: в CI тесты идут против postgres-service, а не из docker compose.
 test-backend: $(VENV_OK) ## pytest бэкенда (для локального запуска сначала: make db)
 	cd $(BACKEND) && $(BIN)/pytest -q -W error
+
+test-backend-e2e: $(VENV_OK) ## Сквозные API-тесты бэкенда (pytest, tests/e2e)
+	cd $(BACKEND) && $(BIN)/pytest -q -W error tests/e2e
 
 lint: $(VENV_OK) ## ruff check — линтер бэкенда
 	cd $(BACKEND) && $(BIN)/ruff check .
