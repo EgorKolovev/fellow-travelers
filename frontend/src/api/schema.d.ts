@@ -78,7 +78,7 @@ export interface paths {
          * Изменить настройки группы (только админ)
          * @description Все поля необязательны. Правка любых полей без пересчёта трансферов.
          *     Итоговая пара дат (с учётом текущих значений): ends_on < starts_on → 422 VALIDATION_ERROR, details.fields.ends_on.
-         *     Изменение точек не пересчитывает собранные трансферы: составы остаются, участники получают
+         *     Когда меняется адрес, метка или инструкция, участники получают
          *     уведомление в боте. `join_open=false` закрывает вступление.
          */
         patch: operations["updateEvent"];
@@ -300,7 +300,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** «Еду самостоятельно» — выйти из подбора и трансфера, точки поездки остаются видны */
+        /** «Еду самостоятельно» — выйти из подбора и трансфера, адрес мероприятия остаётся виден */
         post: operations["goSolo"];
         delete?: never;
         options?: never;
@@ -586,9 +586,7 @@ export interface components {
              * @description >= starts_on
              */
             ends_on: string;
-            meeting_point?: components["schemas"]["Point"];
-            /** @description Точка посадки в такси; null — совпадает с местом сбора */
-            pickup_point?: components["schemas"]["Point"] | null;
+            /** @description Адрес мероприятия с необязательной меткой */
             destination: components["schemas"]["Point"];
             /** @example Встречаемся у стойки информации у выхода № 3 */
             meeting_instruction: string;
@@ -614,8 +612,7 @@ export interface components {
              * @description >= starts_on (с учётом текущего значения, если передано одно поле)
              */
             ends_on?: string;
-            meeting_point?: components["schemas"]["Point"];
-            pickup_point?: components["schemas"]["Point"] | null;
+            /** @description Адрес мероприятия с необязательной меткой */
             destination?: components["schemas"]["Point"];
             meeting_instruction?: string;
             chat_url?: components["schemas"]["ChatUrl"] | null;
@@ -630,9 +627,7 @@ export interface components {
             starts_on: string;
             /** Format: date */
             ends_on: string;
-            meeting_point?: components["schemas"]["Point"];
-            /** @description Уже с подстановкой — если не задана отдельно, равна meeting_point */
-            pickup_point?: components["schemas"]["Point"];
+            /** @description Адрес мероприятия с необязательной меткой */
             destination: components["schemas"]["Point"];
             meeting_instruction: string;
             chat_url: string | null;
@@ -947,10 +942,8 @@ export interface components {
             event: components["schemas"]["Event"];
             application: components["schemas"]["Application"] | null;
             transfer: components["schemas"]["Transfer"] | null;
-            /** @description Данные для перехода в такси (CAP-10) */
+            /** @description Ссылка на Яндекс Go с пунктом назначения из event.destination (CAP-10) */
             taxi: {
-                from?: components["schemas"]["Point"];
-                to?: components["schemas"]["Point"];
                 /**
                  * Format: uri
                  * @description null, если у мероприятия нет координат или ссылка такси не настроена на сервере

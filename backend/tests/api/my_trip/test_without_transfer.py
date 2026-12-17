@@ -24,24 +24,8 @@ async def test_member_without_application(api_client: AsyncClient, event: Event)
     assert data["transfer"] is None
     assert data["event"]["is_participant"] is True
     assert data["event"]["is_admin"] is False
-    # pickup_point не задан — посадка в месте сбора
-    assert data["taxi"] == {
-        "from": {"address": "Терминал D", "lat": 55.97, "lon": 37.41},
-        "to": {"address": "Отель", "lat": 55.75, "lon": 37.62},
-        "yandex_go_url": None,
-    }
-
-
-async def test_taxi_uses_pickup_point(
-    api_client: AsyncClient, db_session: AsyncSession, event: Event
-) -> None:
-    event.pickup_point = {"address": "Парковка P1", "lat": None, "lon": None}
-    await db_session.flush()
-
-    data = (await get_trip(api_client, event.id)).json()
-
-    assert data["taxi"]["from"]["address"] == "Парковка P1"
-    assert data["taxi"]["to"]["address"] == "Отель"
+    assert data["event"]["destination"] == event.destination
+    assert data["taxi"] == {"yandex_go_url": None}
 
 
 async def test_searching_has_no_transfer(

@@ -1,4 +1,4 @@
-"""Уведомление о смене точек группы: PATCH /events/{id} ставит строку в `notifications`."""
+"""Уведомление о смене адреса группы: PATCH /events/{id} ставит строку в `notifications`."""
 
 import uuid
 
@@ -6,13 +6,12 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Event, JobStatus, Notification, NotifyKind, User
+from app.models import BackgroundJob, Event, JobStatus, Notification, NotifyKind, User
 from tests.api.conftest import auth_headers
 from tests.factories import make_event, make_membership
 from tests.helpers.contract import assert_contract
 
 # значения по умолчанию из фабрики make_event — с ними PATCH «те же значения» ничего не меняет
-MEETING_POINT = {"address": "Терминал D", "lat": 55.97, "lon": 37.41}
 DESTINATION = {"address": "Отель", "lat": 55.75, "lon": 37.62}
 
 
@@ -29,7 +28,6 @@ async def test_patch_points_enqueues_single_notification(
     response = await api_client.patch(
         f"/events/{event.id}",
         json={
-            "meeting_point": {"address": "Терминал B", "lat": 55.8, "lon": 37.3},
             "destination": {"address": "Новый отель"},
         },
         headers=auth_headers(),
@@ -64,15 +62,12 @@ async def test_patch_same_values_skip_notification(
     event = await make_event(
         db_session,
         admin_id=user.id,
-        pickup_point={"address": "П2", "lat": None, "lon": None},
         meeting_instruction="У стойки информации",
     )
 
     response = await api_client.patch(
         f"/events/{event.id}",
         json={
-            "meeting_point": MEETING_POINT,
-            "pickup_point": {"address": "П2", "lat": None, "lon": None},
             "destination": DESTINATION,
             "meeting_instruction": "У стойки информации",
         },
@@ -91,7 +86,7 @@ async def test_patch_points_twice_keeps_single_notification(
 
     first = await api_client.patch(
         f"/events/{event.id}",
-        json={"meeting_point": {"address": "Терминал B"}},
+        json={"destination": {"address": "Терминал B"}},
         headers=auth_headers(),
     )
     assert first.status_code == 200
@@ -126,38 +121,21 @@ async def test_patch_meeting_instruction_enqueues_notification(
     assert rows[0].kind == NotifyKind.EVENT_POINTS_CHANGED
 
 
-async def test_patch_null_pickup_point_enqueues_notification(
+async def test_only_coordinates_change_notifies_without_rematching(
     api_client: AsyncClient, db_session: AsyncSession, user: User
 ) -> None:
-    event = await make_event(
-        db_session, admin_id=user.id, pickup_point={"address": "П2", "lat": None, "lon": None}
-    )
-
-    response = await api_client.patch(
-        f"/events/{event.id}", json={"pickup_point": None}, headers=auth_headers()
-    )
-
-    assert response.status_code == 200
-    assert_contract(response, "PATCH", "/events/{event_id}")
-    rows = await event_notifications(db_session, event)
-    assert len(rows) == 1
-
-
-async def test_patch_pickup_point_from_empty_enqueues_notification(
-    api_client: AsyncClient, db_session: AsyncSession, user: User
-) -> None:
-    event = await make_event(db_session, admin_id=user.id)  # pickup_point пуст
-
+    event = await make_event(db_session, admin_id=user.id)
     response = await api_client.patch(
         f"/events/{event.id}",
-        json={"pickup_point": {"address": "Парковка П2", "lat": 55.9, "lon": 37.4}},
+        json={"destination": {**DESTINATION, "lat": 55.8}},
         headers=auth_headers(),
     )
-
     assert response.status_code == 200
-    assert_contract(response, "PATCH", "/events/{event_id}")
-    rows = await event_notifications(db_session, event)
-    assert len(rows) == 1
+    assert len(await event_notifications(db_session, event)) == 1
+    assert (
+        await db_session.scalar(select(BackgroundJob).where(BackgroundJob.event_id == event.id))
+        is None
+    )
 
 
 async def test_patch_join_open_skips_notification(
@@ -182,7 +160,7 @@ async def test_patch_by_participant_is_403_without_notification(
 
     response = await api_client.patch(
         f"/events/{event.id}",
-        json={"meeting_point": {"address": "Взлом"}},
+        json={"destination": {"address": "Взлом"}},
         headers=auth_headers(),
     )
 
@@ -199,7 +177,7 @@ async def test_notification_references_created_event(
 
     response = await api_client.patch(
         f"/events/{event.id}",
-        json={"meeting_point": {"address": "Терминал C"}},
+        json={"destination": {"address": "Терминал C"}},
         headers=auth_headers(),
     )
 

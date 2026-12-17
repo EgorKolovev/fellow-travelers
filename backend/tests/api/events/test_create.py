@@ -30,12 +30,12 @@ async def test_create_event(api_client: AsyncClient, db_session: AsyncSession, u
     assert response.status_code == 201
     assert_contract(response, "POST", "/events")
     body = response.json()
+    assert "meeting_point" not in body
+    assert "pickup_point" not in body
     assert body["title"] == "Конференция"
     assert body["starts_on"] == "2026-11-12"
     assert body["ends_on"] == "2026-11-14"
-    assert body["meeting_point"] == {"address": "Терминал D", "lat": 55.97, "lon": 37.41}
     assert body["destination"] == {"address": "Отель", "lat": None, "lon": None}
-    assert body["pickup_point"] == body["meeting_point"]
     assert body["meeting_instruction"] == "У стойки информации"
     assert body["chat_url"] is None
     assert body["join_open"] is True
@@ -45,13 +45,12 @@ async def test_create_event(api_client: AsyncClient, db_session: AsyncSession, u
         await db_session.execute(select(Event).where(Event.id == uuid.UUID(body["id"])))
     ).scalar_one()
     assert stored.admin_id == user.id
-    assert stored.pickup_point is None
     assert INVITE_CODE_RE.match(stored.invite_code)
 
 
-async def test_create_event_with_pickup_point_and_chat(api_client: AsyncClient, user: User) -> None:
+async def test_create_event_with_destination_and_chat(api_client: AsyncClient, user: User) -> None:
     payload = event_payload(
-        pickup_point={"address": "Парковка П2", "lat": 55.9, "lon": 37.4},
+        destination={"address": "Парковка П2", "lat": 55.9, "lon": 37.4},
         chat_url="https://t.me/+abc",
     )
 
@@ -59,7 +58,7 @@ async def test_create_event_with_pickup_point_and_chat(api_client: AsyncClient, 
 
     assert_contract(response, "POST", "/events")
     body = response.json()
-    assert body["pickup_point"]["address"] == "Парковка П2"
+    assert body["destination"]["address"] == "Парковка П2"
     assert body["chat_url"] == "https://t.me/+abc"
 
 
@@ -69,8 +68,13 @@ async def test_create_event_with_pickup_point_and_chat(api_client: AsyncClient, 
         ({"title": "   "}, "title"),
         ({"title": "x" * 201}, "title"),
         ({"ends_on": "2026-11-11"}, "ends_on"),
-        ({"meeting_point": {"address": "A", "lat": 55.0}}, "meeting_point"),
-        ({"meeting_point": {"address": "A", "lat": 91, "lon": 0}}, "meeting_point.lat"),
+        ({"destination": {"address": "A", "lat": 55.0}}, "destination"),
+        ({"destination": {"address": "A", "lat": 91, "lon": 0}}, "destination.lat"),
+        ({"destination": {"address": "   "}}, "destination.address"),
+        ({"destination": {"address": "A", "lon": 181, "lat": 0}}, "destination.lon"),
+        ({"destination": {"address": "A", "lon": 37, "lat": True}}, "destination.lat"),
+        ({"meeting_point": {"address": "A"}}, "meeting_point"),
+        ({"pickup_point": None}, "pickup_point"),
         ({"surprise": 1}, "surprise"),
         ({"chat_url": "ftp://example.com/x"}, "chat_url"),
         ({"chat_url": "https://t.me/" + "a" * 200}, "chat_url"),

@@ -35,7 +35,6 @@ from tests.api.conftest import auth_headers
 from tests.db import alembic_config, migrate_from_scratch
 from tests.factories import (
     make_application,
-    make_event,
     make_membership,
     make_transfer,
     make_trip,
@@ -44,6 +43,7 @@ from tests.factories import (
 from tests.helpers.audit_replay import assert_history_matches_transfers, audit_rows
 from tests.helpers.concurrency import client_on_engine, wait
 from tests.helpers.contract import assert_contract
+from tests.models.legacy import make_legacy_event
 
 ARRIVAL = datetime(2026, 11, 12, 5, 5, tzinfo=UTC)
 TODAY = date.today()
@@ -102,7 +102,7 @@ async def _seed_group(
     session: AsyncSession, *, ends_on: date, with_waiting: bool = False
 ) -> OldGroup:
     """Группа как на main: пара, тройка, уехавший и ручной трансферы, при желании ждущая заявка."""
-    event = await make_event(session, starts_on=ends_on - timedelta(days=2), ends_on=ends_on)
+    event = await make_legacy_event(session, starts_on=ends_on - timedelta(days=2), ends_on=ends_on)
     group = OldGroup(event_id=event.id)
     layout = {
         "pair": (2, {}),
@@ -172,7 +172,7 @@ async def test_existing_transfers_get_a_baseline_history(at_0002: AsyncEngine) -
 
 async def test_transfer_without_members_gets_an_empty_baseline(at_0002: AsyncEngine) -> None:
     async with AsyncSession(at_0002, expire_on_commit=False) as session:
-        event = await make_event(session)
+        event = await make_legacy_event(session)
         transfer = await make_transfer(session, event_id=event.id)
         await session.commit()
 

@@ -39,7 +39,6 @@ from tests.e2e.helpers import (
     DESTINATION,
     DIMA,
     GLEB,
-    PICKUP,
     VERA,
     act,
     admin_transfers,
@@ -92,7 +91,7 @@ async def test_mvp_full_scenario(
     monkeypatch.setattr(trips_provider, "get_provider", lambda: provider)
 
     # Шаг 1. Группа с координатами и приглашением; А, Б, В, Г вступают (телефон — боту).
-    event_id, code = await create_event(c, "MVP", pickup_point=PICKUP)
+    event_id, code = await create_event(c, "MVP")
     event_pk = uuid.UUID(event_id)
     for who in (ALICE, BORIS, VERA, GLEB):
         await join(c, s, who, code)
@@ -381,10 +380,11 @@ async def test_mvp_full_scenario(
 
     # Шаг 11. Ссылка такси у Алисы с настроенным tracking id.
     trip = await my_trip(c, event_id, ALICE)
-    assert trip["taxi"]["from"] == PICKUP
-    assert trip["taxi"]["to"] == DESTINATION
+    assert trip["event"]["destination"] == DESTINATION
     taxi_url = trip["taxi"]["yandex_go_url"]
     assert taxi_url is not None
+    assert "start-" not in taxi_url
+    assert "end-lat=55.82&end-lon=37.64" in taxi_url
     assert f"appmetrica_tracking_id={TRACKING_ID}" in taxi_url
 
     # Шаг 13 (до удаления). Инварианты БД и истории после всего сценария.

@@ -16,6 +16,7 @@ from app.models import (
     NotifyKind,
     User,
 )
+from app.schemas.common import Point
 from app.schemas.event import DATES_ORDER_MESSAGE, EventCreate, EventUpdate
 from app.services.notifications import enqueue_notification
 
@@ -70,8 +71,6 @@ async def create_event(session: AsyncSession, user: User, data: EventCreate) -> 
             starts_on=data.starts_on,
             ends_on=data.ends_on,
             admin_id=user.id,
-            meeting_point=data.meeting_point.model_dump(),
-            pickup_point=data.pickup_point.model_dump() if data.pickup_point else None,
             destination=data.destination.model_dump(),
             meeting_instruction=data.meeting_instruction,
             chat_url=data.chat_url,
@@ -100,32 +99,22 @@ def _dates_error() -> AppError:
     )
 
 
-_POINT_FIELDS = ("meeting_point", "pickup_point", "destination")
-
-
 async def update_event(session: AsyncSession, event: Event, data: EventUpdate) -> Event:
-    """Правит группу; при реальной смене точек или инструкции ставит уведомление участникам.
-
-    Составы трансферов от точек не зависят, поэтому пересчёт не нужен и блокировка не берётся —
-    только уведомление, и то если значение действительно изменилось: повторный PATCH с теми же
-    точками рассылки не даёт (дедупликация очереди страхует, но лишней вставки быть не должно).
-    У `pickup_point` отсутствие — «посадка в месте сбора», поэтому None -> dict тоже изменение.
-    """
-    changes = {name: getattr(data, name) for name in data.model_fields_set}
+    """Адрес и инструкция влияют на уведомления, но не на состав трансферов."""
+    changes = data.model_dump(include=data.model_fields_set)
     starts_on: date = changes.get("starts_on", event.starts_on)
     ends_on: date = changes.get("ends_on", event.ends_on)
     if ends_on < starts_on:
         raise _dates_error()
-    points_changed = False
+    notify = (
+        data.destination is not None and data.destination != Point.model_validate(event.destination)
+    ) or (
+        data.meeting_instruction is not None
+        and data.meeting_instruction != event.meeting_instruction
+    )
     for name, value in changes.items():
-        if name in _POINT_FIELDS:
-            value = value.model_dump() if value is not None else None
-            if getattr(event, name) != value:
-                points_changed = True
-        elif name == "meeting_instruction" and value != event.meeting_instruction:
-            points_changed = True
         setattr(event, name, value)
-    if points_changed:
+    if notify:
         await enqueue_notification(session, event_id=event.id, kind=NotifyKind.EVENT_POINTS_CHANGED)
     await session.commit()
     return event

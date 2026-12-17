@@ -79,7 +79,7 @@ class JobKind(StrEnum):
 
 
 class NotifyKind(StrEnum):
-    """О чём сообщаем участникам: состав трансфера, рейс, точки поездки."""
+    """О чём сообщаем участникам: состав трансфера, рейс, адрес или инструкция."""
 
     TRIP_CHANGED = "trip_changed"
     TRANSFERS_CHANGED = "transfers_changed"

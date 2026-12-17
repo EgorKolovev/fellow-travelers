@@ -33,13 +33,12 @@ async def test_patch_updates_only_given_field(
     assert body["title"] == "Новое имя"
     assert body["starts_on"] == "2026-11-12"
     assert body["ends_on"] == "2026-11-14"
-    assert body["meeting_point"]["address"] == "Терминал D"
     assert body["destination"]["address"] == "Отель"
     assert body["chat_url"] == "https://t.me/my_group_chat"
     assert body["join_open"] is True
 
 
-async def test_patch_updates_points_and_dates(
+async def test_patch_updates_destination_and_dates(
     api_client: AsyncClient, db_session: AsyncSession, user: User
 ) -> None:
     event = await make_event(db_session, admin_id=user.id)
@@ -49,8 +48,7 @@ async def test_patch_updates_points_and_dates(
         json={
             "starts_on": "2026-11-20",
             "ends_on": "2026-11-22",
-            "meeting_point": {"address": "Терминал B"},
-            "pickup_point": {"address": "Выход 5", "lat": 1, "lon": 2},
+            "destination": {"address": "Выход 5", "lat": 1, "lon": 2},
             "meeting_instruction": "Новая инструкция",
         },
         headers=auth_headers(),
@@ -59,27 +57,22 @@ async def test_patch_updates_points_and_dates(
     assert_contract(response, "PATCH", "/events/{event_id}")
     body = response.json()
     assert body["starts_on"] == "2026-11-20"
-    assert body["meeting_point"]["address"] == "Терминал B"
-    assert body["pickup_point"] == {"address": "Выход 5", "lat": 1.0, "lon": 2.0}
+    assert body["destination"] == {"address": "Выход 5", "lat": 1.0, "lon": 2.0}
     assert body["meeting_instruction"] == "Новая инструкция"
 
 
-async def test_patch_null_pickup_point_resets_it(
+async def test_new_address_removes_previous_pin(
     api_client: AsyncClient, db_session: AsyncSession, user: User
 ) -> None:
-    event = await make_event(
-        db_session, admin_id=user.id, pickup_point={"address": "П2", "lat": None, "lon": None}
-    )
-
+    event = await make_event(db_session, admin_id=user.id)
     response = await api_client.patch(
-        f"/events/{event.id}", json={"pickup_point": None}, headers=auth_headers()
+        f"/events/{event.id}",
+        json={"destination": {"address": "Новый адрес"}},
+        headers=auth_headers(),
     )
-
     assert_contract(response, "PATCH", "/events/{event_id}")
-    body = response.json()
-    assert body["pickup_point"] == body["meeting_point"]
     await db_session.refresh(event)
-    assert event.pickup_point is None
+    assert event.destination == {"address": "Новый адрес", "lat": None, "lon": None}
 
 
 async def test_patch_null_chat_url_removes_it(
@@ -157,7 +150,6 @@ async def test_patch_empty_body_changes_nothing(
         "title",
         "starts_on",
         "ends_on",
-        "meeting_point",
         "destination",
         "meeting_instruction",
         "join_open",
@@ -286,9 +278,7 @@ async def test_patch_of_one_event_leaves_other_untouched(
     assert body["title"] == "Конференция"
     assert body["starts_on"] == "2026-11-12"
     assert body["ends_on"] == "2026-11-14"
-    assert body["meeting_point"] == {"address": "Терминал D", "lat": 55.97, "lon": 37.41}
     assert body["destination"] == {"address": "Отель", "lat": None, "lon": None}
-    assert body["pickup_point"] == body["meeting_point"]
     assert body["meeting_instruction"] == "У стойки информации"
     assert body["chat_url"] is None
     assert body["join_open"] is True

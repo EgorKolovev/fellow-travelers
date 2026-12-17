@@ -14,8 +14,6 @@ def _event(**overrides: object) -> dict[str, object]:
         "title": "Конференция",
         "starts_on": "2026-11-12",
         "ends_on": "2026-11-14",
-        "meeting_point": point,
-        "pickup_point": point,
         "destination": point,
         "meeting_instruction": "",
         "chat_url": None,

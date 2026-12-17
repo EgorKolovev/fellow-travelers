@@ -13,8 +13,6 @@ from tests.helpers.contract import assert_contract
 from tests.helpers.invariants import assert_invariants
 
 INSTRUCTION = "Встречаемся у стойки информации в терминале D, затем идём к парковке P1"
-MEETING = {"address": "Терминал D, выход 3", "lat": 55.97, "lon": 37.41}
-PICKUP = {"address": "Парковка P1", "lat": 55.971, "lon": 37.412}
 DESTINATION = {"address": "Отель «Космос»", "lat": 55.82, "lon": 37.64}
 
 
@@ -100,7 +98,6 @@ async def create_event(client: AsyncClient, title: str, **extra: Any) -> tuple[s
         "title": title,
         "starts_on": "2026-11-12",
         "ends_on": "2026-11-14",
-        "meeting_point": MEETING,
         "destination": DESTINATION,
         "meeting_instruction": INSTRUCTION,
         **extra,

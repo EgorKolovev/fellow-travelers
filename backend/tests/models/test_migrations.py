@@ -3,16 +3,17 @@ import asyncio
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import inspect, select, text
+from sqlalchemy import Column, inspect, select, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.models import Application, Base, Location, Trip, TripSource
 from tests.db import alembic_config, migrate_from_scratch
-from tests.factories import make_application, make_audit_log, make_event, make_trip
+from tests.factories import make_application, make_audit_log, make_trip
+from tests.models.legacy import make_legacy_event
 
 
-def _diff(connection: Connection) -> list[object]:
+def _diff(connection: Connection) -> list[tuple[str, object, str, Column[object]]]:
     context = MigrationContext.configure(
         connection, opts={"compare_type": True, "compare_server_default": True}
     )
@@ -21,7 +22,12 @@ def _diff(connection: Connection) -> list[object]:
 
 async def test_migration_matches_models(db_engine: AsyncEngine) -> None:
     async with db_engine.connect() as connection:
-        assert await connection.run_sync(_diff) == []
+        # Две старые колонки остаются до следующего релиза для отката API.
+        changes = await connection.run_sync(_diff)
+        assert sorted((op, table, column.name) for op, _, table, column in changes) == [
+            ("remove_column", "events", "meeting_point"),
+            ("remove_column", "events", "pickup_point"),
+        ]
 
 
 async def test_downgrade_base_then_upgrade_head(
@@ -63,7 +69,7 @@ async def test_provider_code_and_legacy_provider_trips(
 
         # Given: старый рейс AeroAPI и ручной рейс
         async with AsyncSession(db_engine, expire_on_commit=False) as session:
-            event = await make_event(session)
+            event = await make_legacy_event(session)
             provider_trip = await make_trip(
                 session,
                 event_id=event.id,

@@ -57,7 +57,7 @@ export function makeMyTrip(overrides: Partial<MyTrip> = {}): MyTrip {
     event,
     application: makeApplication(),
     transfer: null,
-    taxi: { from: event.pickup_point, to: event.destination, yandex_go_url: null },
+    taxi: { yandex_go_url: null },
     ...overrides,
   };
 }

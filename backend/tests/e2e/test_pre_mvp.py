@@ -19,7 +19,6 @@ from tests.e2e.helpers import (
     GLEB,
     IGOR,
     INSTRUCTION,
-    PICKUP,
     STRANGER,
     VERA,
     act,
@@ -46,8 +45,8 @@ from tests.helpers.invariants import assert_invariants
 async def test_pre_mvp_full_scenario(api_client: AsyncClient, db_session: AsyncSession) -> None:
     c, s = api_client, db_session
 
-    # Шаг 1. Админ создаёт группу: адреса, текстовая инструкция; берёт приглашение.
-    event_id, code = await create_event(c, "Конференция", pickup_point=PICKUP)
+    # Шаг 1. Админ создаёт группу: адрес, текстовая инструкция; берёт приглашение.
+    event_id, code = await create_event(c, "Конференция")
 
     # Шаг 1. Рейсы вручную: два в SVO с разницей 10 минут, один в DME, один в SVO на 3 часа позже.
     trip_a = await add_trip(c, event_id, "SVO", "2026-11-12T10:00:00", "SU 100")
@@ -114,12 +113,11 @@ async def test_pre_mvp_full_scenario(api_client: AsyncClient, db_session: AsyncS
     assert again["trip"]["id"] == trip_a
     assert again["max_wait_minutes"] == 15
 
-    # Шаг 4. А и Б видят друг друга (имена, телефоны), инструкцию и taxi-точки.
+    # Шаг 4. А и Б видят друг друга (имена, телефоны), инструкцию и адрес.
     for viewer, other in ((ALICE, BORIS), (BORIS, ALICE)):
         trip = await my_trip(c, event_id, viewer)
         assert trip["event"]["meeting_instruction"] == INSTRUCTION
-        assert trip["taxi"]["from"] == PICKUP
-        assert trip["taxi"]["to"] == DESTINATION
+        assert trip["event"]["destination"] == DESTINATION
         transfer = trip["transfer"]
         assert transfer["id"] == pair_id
         assert transfer["status"] == "active"

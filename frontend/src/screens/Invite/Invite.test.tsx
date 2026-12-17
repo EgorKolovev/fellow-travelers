@@ -42,8 +42,6 @@ const event: Event = {
   title: preview.title,
   starts_on: preview.starts_on,
   ends_on: preview.ends_on,
-  meeting_point: point,
-  pickup_point: point,
   destination: point,
   meeting_instruction: '',
   chat_url: null,

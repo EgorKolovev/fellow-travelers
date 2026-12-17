@@ -8,8 +8,6 @@ export function makeEvent(overrides: Partial<Event> = {}): Event {
     title: 'Слёт в Геленджике',
     starts_on: '2026-08-22',
     ends_on: '2026-08-24',
-    meeting_point: { address: 'Аэропорт Геленджик, выход № 3' },
-    pickup_point: { address: 'Аэропорт Геленджик, выход № 3' },
     destination: { address: 'Геленджик, ул. Курортная, 1' },
     meeting_instruction: 'Ждём у стойки информации',
     chat_url: null,

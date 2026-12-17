@@ -12,7 +12,6 @@ def event_payload(**overrides: Any) -> dict[str, Any]:
         "title": "  Конференция  ",
         "starts_on": "2026-11-12",
         "ends_on": "2026-11-14",
-        "meeting_point": {"address": "Терминал D", "lat": 55.97, "lon": 37.41},
         "destination": {"address": "Отель"},
         "meeting_instruction": "У стойки информации",
     }

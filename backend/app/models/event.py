@@ -33,8 +33,6 @@ class Event(TimestampMixin, Base):
     starts_on: Mapped[date] = mapped_column(Date)
     ends_on: Mapped[date] = mapped_column(Date)
     admin_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
-    meeting_point: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    pickup_point: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     destination: Mapped[dict[str, Any]] = mapped_column(JSONB)
     meeting_instruction: Mapped[str] = mapped_column(Text, server_default=text("''"))
     chat_url: Mapped[str | None] = mapped_column(Text)

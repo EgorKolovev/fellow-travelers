@@ -147,7 +147,7 @@ async def test_go_solo_clears_transfer(
 
     assert data["application"]["status"] == "solo"
     assert data["transfer"] is None
-    assert data["taxi"]["to"]["address"] == "Отель"
+    assert data["event"]["destination"]["address"] == "Отель"
 
 
 async def test_cancelled_application_visible_in_my_trip(
@@ -164,8 +164,7 @@ async def test_cancelled_application_visible_in_my_trip(
     assert data["transfer"] is None
     assert data["event"]["id"] == str(event.id)
     assert data["event"]["is_participant"] is True
-    assert data["taxi"]["from"]["address"] == "Терминал D"
-    assert data["taxi"]["to"]["address"] == "Отель"
+    assert data["event"]["destination"]["address"] == "Отель"
 
 
 async def test_marks_visible_to_fellow_traveler(

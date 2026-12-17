@@ -64,8 +64,6 @@ class EventCreate(BaseModel):
     title: Title
     starts_on: date
     ends_on: date
-    meeting_point: Point = Point(address="См. инструкцию для участников")
-    pickup_point: Point | None = None
     destination: Point
     meeting_instruction: MeetingInstruction
     chat_url: Annotated[str, StringConstraints(max_length=200)] | None = None
@@ -75,7 +73,7 @@ class EventCreate(BaseModel):
 
 
 class EventUpdate(BaseModel):
-    """Частичное обновление. `null` допустим только для pickup_point и chat_url.
+    """Частичное обновление. `null` допустим только для chat_url.
 
     Что передано, различаем через `model_fields_set`.
     """
@@ -85,8 +83,6 @@ class EventUpdate(BaseModel):
     title: Title | None = None
     starts_on: date | None = None
     ends_on: date | None = None
-    meeting_point: Point | None = None
-    pickup_point: Point | None = None
     destination: Point | None = None
     meeting_instruction: MeetingInstruction | None = None
     chat_url: Annotated[str, StringConstraints(max_length=200)] | None = None
@@ -96,7 +92,6 @@ class EventUpdate(BaseModel):
         "title",
         "starts_on",
         "ends_on",
-        "meeting_point",
         "destination",
         "meeting_instruction",
         "join_open",
@@ -122,8 +117,6 @@ class Event(BaseModel):
     title: str
     starts_on: date
     ends_on: date
-    meeting_point: Point
-    pickup_point: Point
     destination: Point
     meeting_instruction: str
     chat_url: str | None
@@ -133,19 +126,11 @@ class Event(BaseModel):
 
     @classmethod
     def build(cls, event: EventModel, *, user_id: uuid.UUID, is_participant: bool) -> "Event":
-        meeting_point = Point.model_validate(event.meeting_point)
-        pickup_point = (
-            meeting_point
-            if event.pickup_point is None
-            else Point.model_validate(event.pickup_point)
-        )
         return cls(
             id=event.id,
             title=event.title,
             starts_on=event.starts_on,
             ends_on=event.ends_on,
-            meeting_point=meeting_point,
-            pickup_point=pickup_point,
             destination=Point.model_validate(event.destination),
             meeting_instruction=event.meeting_instruction,
             chat_url=event.chat_url,

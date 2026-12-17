@@ -24,9 +24,9 @@ async def test_get_event_as_admin(
     assert_contract(response, "GET", "/events/{event_id}")
     body = response.json()
     assert body["id"] == str(event.id)
+    assert body["destination"] == event.destination
     assert body["is_admin"] is True
     assert body["is_participant"] is False
-    assert body["pickup_point"] == body["meeting_point"]
 
 
 async def test_get_event_as_participant(
@@ -43,17 +43,17 @@ async def test_get_event_as_participant(
     assert response.json()["is_participant"] is True
 
 
-async def test_get_event_returns_explicit_pickup_point(
+async def test_get_event_returns_address_without_pin(
     api_client: AsyncClient, db_session: AsyncSession, user: User
 ) -> None:
     event = await make_event(
-        db_session, admin_id=user.id, pickup_point={"address": "П2", "lat": None, "lon": None}
+        db_session, admin_id=user.id, destination={"address": "П2", "lat": None, "lon": None}
     )
 
     response = await api_client.get(f"/events/{event.id}", headers=auth_headers())
 
     assert_contract(response, "GET", "/events/{event_id}")
-    assert response.json()["pickup_point"]["address"] == "П2"
+    assert response.json()["destination"]["address"] == "П2"
 
 
 async def test_get_event_by_stranger_is_404(

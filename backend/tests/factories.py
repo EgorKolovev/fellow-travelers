@@ -57,7 +57,6 @@ async def make_event(session: AsyncSession, **kw: Any) -> Event:
     kw.setdefault("title", "Конференция")
     kw.setdefault("starts_on", date(2026, 11, 12))
     kw.setdefault("ends_on", date(2026, 11, 14))
-    kw.setdefault("meeting_point", {"address": "Терминал D", "lat": 55.97, "lon": 37.41})
     kw.setdefault("destination", {"address": "Отель", "lat": 55.75, "lon": 37.62})
     kw.setdefault("invite_code", "".join(random.choices(_INVITE_ALPHABET, k=6)))
     event = Event(**kw)
