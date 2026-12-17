@@ -44,7 +44,12 @@ def installed(controller: ModuleType, monkeypatch: pytest.MonkeyPatch) -> dict[s
         "TELEGRAM_RELAY_URL": "https://relay.example.com",
         "BOT_USERNAME": "test_bot",
     }
-    manifest: dict[str, object] = {"release": "100-1", "previous": None, "config": config}
+    manifest: dict[str, object] = {
+        "release": "100-1",
+        "previous": None,
+        "config": config,
+        "destination_only": True,
+    }
     old = controller.ROOT / "releases/100-1"
     old.mkdir(parents=True)
     (old / "app.yml").write_text("previous application")
@@ -59,6 +64,7 @@ def installed(controller: ModuleType, monkeypatch: pytest.MonkeyPatch) -> dict[s
         "ensure_swarm",
         "preflight",
         "seed_assets",
+        "stop_application",
         "migrate",
         "deploy_stack",
         "wait_services",
@@ -145,6 +151,74 @@ def test_success_promotes_only_after_migrations_rollout_and_smoke(
     assert current["config"]["TELEGRAM_RELAY_URL"] == ""
     assert (controller.ROOT / "releases/101-1/infra.yml").read_text() == "previous infrastructure"
     assert controller.deploy_stack.call_count == 1
+    controller.stop_application.assert_not_called()
+
+
+@pytest.fixture
+def legacy_release(controller: ModuleType, installed: dict[str, object]) -> Mock:
+    installed.pop("destination_only")
+    for path in ("current.json", "releases/100-1/manifest.json"):
+        (controller.ROOT / path).write_text(json.dumps(installed))
+    order = Mock()
+    for name in ("preflight", "stop_application", "migrate", "deploy_stack", "smoke"):
+        order.attach_mock(getattr(controller, name), name)
+    return order
+
+
+def test_one_release_upgrades_legacy_stack_and_allows_rollback(
+    controller: ModuleType, legacy_release: Mock
+) -> None:
+    controller.release(request())
+    assert [call[0] for call in legacy_release.mock_calls] == [
+        "preflight",
+        "stop_application",
+        "migrate",
+        "deploy_stack",
+        "smoke",
+    ]
+    current = json.loads((controller.ROOT / "current.json").read_text())
+    assert current["destination_only"]
+    legacy_release.reset_mock()
+    controller.release({"action": "rollback"})
+    assert [call[0] for call in legacy_release.mock_calls] == [
+        "stop_application",
+        "migrate",
+        "deploy_stack",
+        "smoke",
+    ]
+    controller.migrate.assert_called_once_with(current["config"], restore_points=True)
+    legacy_release.reset_mock()
+    controller.release({"action": "rollback"})
+    controller.migrate.assert_called_once_with(current["config"])
+
+
+def test_failed_address_release_restores_schema_before_legacy_api(
+    controller: ModuleType, legacy_release: Mock
+) -> None:
+    controller.smoke.side_effect = [controller.DeployError("failed smoke"), None]
+    with pytest.raises(controller.DeployError, match="failed smoke"):
+        controller.release(request())
+    assert [call[0] for call in legacy_release.mock_calls[-4:]] == [
+        "stop_application",
+        "migrate",
+        "deploy_stack",
+        "smoke",
+    ]
+    assert controller.migrate.call_args.kwargs == {"restore_points": True}
+    assert controller.migrate.call_args.args[0]["API_IMAGE"] == "example/api@sha256:new"
+    assert controller.deploy_stack.call_args.args[0] == controller.ROOT / "releases/100-1/app.yml"
+
+
+def test_address_migration_waits_for_application_only(
+    controller: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    commands = Mock(side_effect=["fellow\nfellow-infra", "", "worker", ""])
+    monkeypatch.setattr(controller, "run", commands)
+    monkeypatch.setattr(controller.time, "sleep", Mock())
+    controller.stop_application()
+    assert commands.call_args_list[1].args == ("docker", "stack", "rm", "--detach=false", "fellow")
+    assert commands.call_args_list[-1].args[-1] == "label=com.docker.stack.namespace=fellow"
+    controller.time.sleep.assert_called_once()
 
 
 def test_password_change_fails_before_any_infrastructure_mutation(
@@ -292,12 +366,13 @@ def test_failed_initial_cutover_returns_control_to_coi(
         "smoke",
         "run",
         "restore_coi",
+        "stop_application",
     ):
         monkeypatch.setattr(controller, name, Mock())
     monkeypatch.setattr(controller, "pin_image", Mock(side_effect=lambda image: image))
     monkeypatch.setattr(controller, "render", Mock())
     monkeypatch.setattr(controller.subprocess, "run", Mock(return_value=Mock(returncode=0)))
-    getattr(controller, stage).side_effect = controller.DeployError("bootstrap failed")
+    getattr(controller, stage).side_effect = [controller.DeployError("bootstrap failed"), None]
     with pytest.raises(controller.DeployError, match="bootstrap failed"):
         controller.release(request())
     controller.restore_coi.assert_called_once_with()

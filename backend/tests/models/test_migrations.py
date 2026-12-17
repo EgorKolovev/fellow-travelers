@@ -25,7 +25,7 @@ async def test_migration_matches_models(db_engine: AsyncEngine) -> None:
         assert await connection.run_sync(_diff) == []
 
 
-async def test_destination_survives_rolling_upgrade(
+async def test_destination_survives_single_release_and_rollback(
     db_engine: AsyncEngine, migrated_database: str
 ) -> None:
     try:
@@ -35,16 +35,23 @@ async def test_destination_survives_rolling_upgrade(
             old = await make_legacy_event(session)
             await session.commit()
 
-        await asyncio.to_thread(command.upgrade, alembic_config(), "0009")
+        await asyncio.to_thread(command.upgrade, alembic_config(), "head")
         await db_engine.dispose()
         async with AsyncSession(db_engine, expire_on_commit=False) as session:
-            # Новый код пишет только destination, предыдущая версия ещё может читать meeting_point.
+            assert (await session.get_one(Event, old.id)).destination == old.destination
             new = await make_event(session, destination={"address": "Музей"})
-            legacy = await session.scalar(
-                text("SELECT meeting_point ->> 'address' FROM events WHERE id=:id"), {"id": new.id}
-            )
-            assert legacy
             await session.commit()
+
+        await asyncio.to_thread(command.downgrade, alembic_config(), "0008")
+        await db_engine.dispose()
+        async with AsyncSession(db_engine) as session:
+            for event in (old, new):
+                points = await session.execute(
+                    text("SELECT meeting_point, pickup_point FROM events WHERE id=:id"),
+                    {"id": event.id},
+                )
+                assert points.one() == (event.destination, None)
+            await make_legacy_event(session)
 
         await asyncio.to_thread(command.upgrade, alembic_config(), "head")
         await db_engine.dispose()

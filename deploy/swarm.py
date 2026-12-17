@@ -284,7 +284,33 @@ def seed_assets(web_image):
     )
 
 
-def migrate(config):
+def stop_application():
+    # Only for the incompatible event schema change. DB, proxy, network and
+    # assets are external to this stack. A failed migration can leave it absent.
+    if STACK in run("docker", "stack", "ls", "--format", "{{.Name}}").split():
+        run("docker", "stack", "rm", "--detach=false", STACK, timeout=180)
+    deadline = time.monotonic() + 120
+    while run(
+        "docker", "ps", "-q", "--filter", "label=com.docker.stack.namespace=" + STACK
+    ).strip():
+        if time.monotonic() >= deadline:
+            raise DeployError(
+                "Application containers still running before schema change"
+            )
+        time.sleep(2)
+
+
+def migrate(config, *, restore_points=False):
+    command = "alembic upgrade head && python -m app.seeds.locations"
+    if restore_points:
+        # A failed upgrade may already have rolled back its own transaction.
+        # Never roll unrelated revisions back to 0008.
+        command = """revision=$(alembic current)
+case "$revision" in
+    "0009 (head)"|0009) alembic downgrade 0008 ;;
+    0008) ;;
+    *) exit 1 ;;
+esac"""
     run(
         "docker",
         "run",
@@ -302,8 +328,20 @@ def migrate(config):
         config["API_IMAGE"],
         "sh",
         "-ec",
-        "alembic upgrade head && python -m app.seeds.locations",
+        command,
     )
+
+
+def restore_application(source, target):
+    if bool(source.get("destination_only")) != bool(target.get("destination_only")):
+        stop_application()
+        if target.get("destination_only"):
+            migrate(target["config"])
+        else:
+            migrate(source["config"], restore_points=True)
+    deploy_stack(ROOT / "releases" / target["release"] / "app.yml", STACK)
+    wait_services([STACK + "_" + name for name in APPS], recovering=True)
+    smoke(target["config"])
 
 
 def preflight(config):
@@ -442,13 +480,9 @@ def release(request):
         )
         print("Restoring application release " + previous["release"], flush=True)
         try:
-            deploy_stack(ROOT / "releases" / previous["release"] / "app.yml", STACK)
-            wait_services([STACK + "_" + name for name in APPS], recovering=True)
-            smoke(previous["config"])
+            restore_application(current, previous)
         except Exception:
-            deploy_stack(ROOT / "releases" / current["release"] / "app.yml", STACK)
-            wait_services([STACK + "_" + name for name in APPS], recovering=True)
-            smoke(current["config"])
+            restore_application(previous, current)
             raise
         previous["previous"] = current["release"]
         save_json(current_path, previous)
@@ -533,6 +567,13 @@ def release(request):
 
     cutover = False
     infrastructure_changed = False
+    manifest = {
+        "release": release_id,
+        "previous": current["release"] if current else None,
+        "config": config,
+        "destination_only": True,
+    }
+    migration_started = False
     try:
         if containers is not None:
             config["INFRA_SECRETS_RELEASE"] = release_id
@@ -587,7 +628,11 @@ def release(request):
                 (ROOT / "releases" / current["release"] / "infra.yml").read_text(),
                 encoding="utf-8",
             )
+        if current and not current.get("destination_only"):
+            print("Stopping application for the event address migration", flush=True)
+            stop_application()
         print("Running migrations once, before the application rollout", flush=True)
+        migration_started = True
         migrate(config)
         print("Rolling out API/web; replacing bot/worker one at a time", flush=True)
         deploy_stack(directory / "app.yml", STACK)
@@ -606,17 +651,13 @@ def release(request):
                     [INFRA + "_db", INFRA + "_caddy", INFRA + "_backup"],
                     recovering=True,
                 )
-            deploy_stack(old_directory / "app.yml", STACK)
-            wait_services([STACK + "_" + name for name in APPS], recovering=True)
-            smoke(current["config"])
+            restore_application(manifest if migration_started else current, current)
         elif cutover:
+            if migration_started:
+                stop_application()
+                migrate(config, restore_points=True)
             restore_coi()
         raise
-    manifest = {
-        "release": release_id,
-        "previous": current["release"] if current else None,
-        "config": config,
-    }
     save_json(directory / "manifest.json", manifest)
     save_json(current_path, manifest)
     print("Release healthy: " + release_id, flush=True)
