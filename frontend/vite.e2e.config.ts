@@ -1,8 +1,25 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { mergeConfig } from 'vite';
+import { mergeConfig, type Plugin } from 'vite';
 import config from './vite.config.ts';
 
+// Эмулируем заголовок nginx именно для отдельного документа карты.
+const mapPolicy: Plugin = {
+  name: 'event-map-policy',
+  configureServer(server) {
+    const policy = readFileSync(new URL('./nginx.conf', import.meta.url), 'utf8').match(
+      /add_header Content-Security-Policy "([^"]+)"/,
+    )?.[1];
+    if (!policy) throw new Error('В nginx нет политики для карты');
+    server.middlewares.use('/event-map.html', (_req, res, next) => {
+      res.setHeader('Content-Security-Policy', policy);
+      next();
+    });
+  },
+};
+
 export default mergeConfig(config, {
+  plugins: [mapPolicy],
   // Не читаем .env.local и .env.development.local обычной разработки.
   envDir: fileURLToPath(new URL('./.e2e', import.meta.url)),
   define: {

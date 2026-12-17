@@ -1,8 +1,8 @@
 import { ArrowRight, MapPin } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { ApiError } from '../../api/errors';
 import { Button } from '../../ui/Button/Button';
-import { useNavigate, useSearchParams } from 'react-router';
 import { LocationPicker } from '../../ui/LocationPicker/LocationPicker';
 import { Form, FormFields, FormFooter } from '../../ui/Form/Form';
 import { Icon } from '../../ui/Icon/Icon';
@@ -122,6 +122,11 @@ export function EventForm({ initial, submitLabel, onSubmit, pending = false, err
           <TextInput
             label="Адрес"
             placeholder="Город, улица, дом"
+            hint={
+              values.destination_address.trim() || submitted
+                ? undefined
+                : 'После ввода адреса можно уточнить место на карте'
+            }
             multiline
             rows={2}
             value={values.destination_address}

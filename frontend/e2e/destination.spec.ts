@@ -38,6 +38,7 @@ test('метка сохраняется, а такси получает толь
   const rider = await openAs(browser, 'maria');
   try {
     const { page } = admin;
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.route('https://api-maps.yandex.ru/**', (route) =>
       route.fulfill({ contentType: 'application/javascript', body: sdk }),
     );
@@ -53,7 +54,15 @@ test('метка сохраняется, а такси получает толь
     await page.getByRole('button', { name: /Настройки группы/ }).click();
     await page.getByRole('button', { name: 'Изменить на карте' }).click();
     await expect(map).toHaveAttribute('data-center', '37.64,55.82');
-    await page.getByRole('button', { name: 'Отмена' }).click();
+    await page.evaluate(() => {
+      const bridge = globalThis as unknown as {
+        Telegram: { WebView: { receiveEvent(name: string): void } };
+      };
+      bridge.Telegram.WebView.receiveEvent('back_button_pressed');
+    });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByLabel('Адрес', { exact: true })).toHaveValue('Отель «Космос»');
+    await expect(page.getByText('Точка указана')).toBeVisible();
     await page.getByRole('button', { name: 'Сохранить' }).click();
     await addFlight(page, {
       number: 'SU 112',

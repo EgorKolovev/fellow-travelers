@@ -194,9 +194,10 @@ export function TaxiSection({ myTrip }: { myTrip: MyTrip }) {
     ? 'Договоритесь с попутчиками, кто закажет машину'
     : 'Закажите такси до места назначения';
   const { destination } = myTrip.event;
-  const url = isSafeExternalUrl(taxi.yandex_go_url)
-    ? taxi.yandex_go_url
-    : yandexMapsUrl(destination);
+  const url =
+    destination.lat != null && destination.lon != null && isSafeExternalUrl(taxi.yandex_go_url)
+      ? taxi.yandex_go_url
+      : yandexMapsUrl(destination);
 
   return (
     <section className={styles.section} aria-label="Такси">

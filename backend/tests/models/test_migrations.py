@@ -3,17 +3,17 @@ import asyncio
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from sqlalchemy import Column, inspect, select, text
+from sqlalchemy import inspect, select, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.models import Application, Base, Location, Trip, TripSource
+from app.models import Application, Base, Event, Location, Trip, TripSource
 from tests.db import alembic_config, migrate_from_scratch
-from tests.factories import make_application, make_audit_log, make_trip
+from tests.factories import make_application, make_audit_log, make_event, make_trip
 from tests.models.legacy import make_legacy_event
 
 
-def _diff(connection: Connection) -> list[tuple[str, object, str, Column[object]]]:
+def _diff(connection: Connection) -> list[object]:
     context = MigrationContext.configure(
         connection, opts={"compare_type": True, "compare_server_default": True}
     )
@@ -22,12 +22,38 @@ def _diff(connection: Connection) -> list[tuple[str, object, str, Column[object]
 
 async def test_migration_matches_models(db_engine: AsyncEngine) -> None:
     async with db_engine.connect() as connection:
-        # Две старые колонки остаются до следующего релиза для отката API.
-        changes = await connection.run_sync(_diff)
-        assert sorted((op, table, column.name) for op, _, table, column in changes) == [
-            ("remove_column", "events", "meeting_point"),
-            ("remove_column", "events", "pickup_point"),
-        ]
+        assert await connection.run_sync(_diff) == []
+
+
+async def test_destination_survives_rolling_upgrade(
+    db_engine: AsyncEngine, migrated_database: str
+) -> None:
+    try:
+        await asyncio.to_thread(command.downgrade, alembic_config(), "0008")
+        await db_engine.dispose()
+        async with AsyncSession(db_engine, expire_on_commit=False) as session:
+            old = await make_legacy_event(session)
+            await session.commit()
+
+        await asyncio.to_thread(command.upgrade, alembic_config(), "0009")
+        await db_engine.dispose()
+        async with AsyncSession(db_engine, expire_on_commit=False) as session:
+            # Новый код пишет только destination, предыдущая версия ещё может читать meeting_point.
+            new = await make_event(session, destination={"address": "Музей"})
+            legacy = await session.scalar(
+                text("SELECT meeting_point ->> 'address' FROM events WHERE id=:id"), {"id": new.id}
+            )
+            assert legacy
+            await session.commit()
+
+        await asyncio.to_thread(command.upgrade, alembic_config(), "head")
+        await db_engine.dispose()
+        async with AsyncSession(db_engine) as session:
+            assert (await session.get_one(Event, old.id)).destination == old.destination
+            assert (await session.get_one(Event, new.id)).destination == new.destination
+    finally:
+        await asyncio.to_thread(migrate_from_scratch, migrated_database)
+        await db_engine.dispose()
 
 
 async def test_downgrade_base_then_upgrade_head(

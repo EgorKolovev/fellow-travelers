@@ -552,10 +552,9 @@ export interface components {
                 } | null;
             };
         };
-        /** @description Точка, заданная админом */
+        /** @description Адрес мероприятия. Координаты метки передаются парой или обе отсутствуют. */
         Point: {
             address: string;
-            /** @description MVP: для ссылки на карту и Яндекс Go */
             lat?: number | null;
             lon?: number | null;
         };

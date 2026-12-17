@@ -47,7 +47,7 @@ backend/
 | Таблица | Ключевые поля | Ограничения |
 | --- | --- | --- |
 | `users` | telegram_id (unique), first_name, last_name, username, phone, photo_url | |
-| `events` | title, starts_on, ends_on, admin_id → users, meeting_point/pickup_point/destination (JSONB: address, lat, lon), meeting_instruction, chat_url, join_open, invite_code (unique) | ends_on ≥ starts_on |
+| `events` | title, starts_on, ends_on, admin_id → users, destination (JSONB: address, lat, lon), meeting_instruction, chat_url, join_open, invite_code (unique) | ends_on ≥ starts_on |
 | `memberships` | event_id, user_id, joined_at | unique(event_id, user_id); админ сюда попадает, только если вступил как участник |
 | `locations` | kind (airport/station), code, name, city, country, timezone | unique(kind, code) |
 | `trips` | event_id, mode (flight/train), number, departure_location_id, arrival_location_id, scheduled_departure, scheduled_arrival, estimated_arrival, status, source, provider_ref, updated_at | рейс принадлежит группе (ручной список, CAP-05) |
@@ -203,7 +203,7 @@ B-01 ─┬─ B-02 ─┬─ B-05 ─┐
   составы), воркер рассылает через Bot API (с relay-сессией) всем участникам + копия админу
   (кнопка `admin_<id>` вместо `event_<id>`); повторные изменения сливаются в одну рассылку,
   обновление без изменений уведомления не даёт.
-- **M-05 Яндекс Go**: `yandex_go_url` строится из координат точек и `YANDEX_GO_TRACKING_ID`
+- **M-05 Яндекс Go**: `yandex_go_url` строится из координат мероприятия и `YANDEX_GO_TRACKING_ID`
   (`appmetrica_tracking_id`); без любого из условий — `null` (контракт это допускает).
 - **M-06 Удаление данных**: `services/retention.delete_expired_events` — один DELETE по правилу
   «7 дней после последнего отъезда (`max departed_at`); без отъездов — 7 дней после `ends_on`»;
@@ -254,7 +254,7 @@ B-01 ─┬─ B-02 ─┬─ B-05 ─┐
 | Вопрос | Допущение | Где в коде |
 | --- | --- | --- |
 | Ожидание при подборе | Каждый ждёт самого позднего в пределах своего ожидания | `matching.is_compatible` |
-| Разные аэропорты в группе | Подбираем только при одинаковом аэропорте прилёта; точка посадки одна на группу | `matching`, модель `events` |
+| Разные аэропорты в группе | Подбираем только при одинаковом аэропорте прилёта; адрес мероприятия один на группу | `matching`, модель `events` |
 | Исправление «Уехал» | На pre-MVP отметка необратима | B-08 |
 | Багаж > 2 мест | 422 на заявке; фронт предлагает исправить или ехать самому | схема `ApplicationInput` |
 | Ручной ввод телефона | Только передача контакта боту | B-11 |
@@ -265,18 +265,18 @@ B-01 ─┬─ B-02 ─┬─ B-05 ─┐
 | Статус исключённого | `searching`: от попутчиков участник не отказывался | `services/matching.reconcile_event` |
 | Ручные составы | Не дополняем до ответа заказчика | `services/matching` |
 | Интервал опроса < 6 ч | 15 минут; стоп после `landed`/`cancelled` или через 2 ч после прибытия | `services/flights.poll_after` |
-| Адресаты уведомлений | Все участники группы; админу копия со ссылкой `admin_<id>`; о событиях: состав трансферов, рейс, точки (отъезды и вступления — нет) | `services/notifications` |
+| Адресаты уведомлений | Все участники группы; админу копия со ссылкой `admin_<id>`; о событиях: состав трансферов, рейс, адрес и инструкция (отъезды и вступления — нет) | `services/notifications` |
 | Исправление «Уехал» | `departed=false`: назад в свой трансфер, пока active и совместим; иначе searching; solo остаётся solo | `services/applications._undo_departure` |
 | PUT назначенной заявки | Совместима → остаётся assigned; несовместима → выходит и снова ищет | `services/applications._edit_assigned` |
 | Изменение точек админом | Составы не пересчитываются, участники получают уведомление | `services/events.update_event` |
 | Удаление данных | Через 7 дней после последнего отъезда; без отъездов — после `ends_on`; группа целиком, профили живы | `services/retention` |
-| Ссылка Яндекс Go | Нужны координаты обеих точек и `YANDEX_GO_TRACKING_ID` | `services/taxi` |
+| Ссылка Яндекс Go | Нужны координаты мероприятия и `YANDEX_GO_TRACKING_ID` | `services/taxi` |
 | Дата в поиске рейса | Дата вылета, окно запроса ±1 сутки (UTC); неизвестный сидам аэропорт — рейс пропускается | `flights/aeroapi` |
 | Вид транспорта у рейса | Не меняется через PATCH: удалить и создать заново (удаление недоступно, если на рейс есть заявки) | `TripUpdate`, `services/trips` |
 | Номер поезда | 3–4 цифры + необязательная буква; `001a` → `001А`, `724` остаётся `724` | `schemas/trip`, `services/trips` |
 | Поставщик и ручные рейсы | Поиск/опрос может обновить и `source=manual` запись, `source` становится `provider` (разрешено CAP-05) | `services/flights` |
 | Варианты ожидания 0/15/30 | Контракт принимает 0–1440 минут; выбор предложенных значений — на фронте, вопрос «Оставляем 0/15/30?» открыт | `ApplicationInput`, миграция 0002 |
-| Обязательность точки посадки | `pickup_point` опционален: без него посадка в месте сбора (решение контракта «None = посадка в месте сбора») | `schemas/event.py` |
+| Адрес мероприятия | Обязательный адрес и необязательная пара координат в `destination` | `schemas/event.py` |
 | Уведомление при перезаписи рейса поиском | Поиск, обновивший существующий рейс (в т.ч. ручной), ставит пересчёт, но без записи в историю и без уведомления — результат виден запросившему; опрос и PATCH админа уведомляют | `services/flights` |
 | Последнее отправление группы | Учитывается любой отъезд (`max departed_at`), включая самостоятельно едущих; отменённые без отметки отъезда — нет | `services/retention` |
 | Поиск у Яндекса | Только по маршруту и дате; номер — необязательный фильтр. Выбранный рейс сохраняется отдельным запросом | `api/v1/trips`, `services/trips_provider` |

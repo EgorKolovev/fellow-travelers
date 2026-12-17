@@ -856,12 +856,12 @@ components:
 
     Point:
       type: object
-      description: Точка, заданная админом
+      description: Адрес мероприятия. Координаты метки передаются парой или обе отсутствуют.
       required: [address]
       properties:
         address: { type: string, minLength: 1, maxLength: 500 }
-        lat: { type: [number, 'null'], description: 'MVP: для ссылки на карту и Яндекс Go' }
-        lon: { type: [number, 'null'] }
+        lat: { type: [number, 'null'], minimum: -90, maximum: 90 }
+        lon: { type: [number, 'null'], minimum: -180, maximum: 180 }
 
     # ------------------------------------------------------------ профиль
     Contact:

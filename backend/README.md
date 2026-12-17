@@ -53,8 +53,11 @@ docker compose up --build        # API на http://localhost:8000, провер�
 - `YANDEX_RASP_BASE_URL` — адрес API, по умолчанию `https://api.rasp.yandex-net.ru/v3.0`.
 - `YANDEX_RASP_POLL_BUDGET` — суточный бюджет запросов воркера к API, по умолчанию 400
   (бесплатный лимит Яндекса около 480 в сутки, запас оставлен на поиск пользователей).
-- `YANDEX_GO_TRACKING_ID` — ключ `appmetrica_tracking_id` для ссылок Яндекс Go. Без него
-  `yandex_go_url` в ответе `GET /my-trip` будет `null`.
+- `YANDEX_GO_TRACKING_ID` задаёт [режим перехода Яндекс Go](https://yandex.ru/support/taxi-distr/ru/api/deeplinks).
+  Значение `25395763362139037` открывает веб-версию при отсутствии приложения.
+  Для `make dev` установите переменную в `backend/.env`. Без неё или без метки
+  `taxi.yandex_go_url` равен `null`. Клиент открывает метку или поиск по адресу в Яндекс Картах.
+  В ссылку Go передаются только координаты назначения. Место подачи выбирает пассажир в Go.
 
 Клиент Яндекса использует aiohttp; зависимость приходит вместе с aiogram (его транспорт), отдельно
 в `pyproject.toml` она не добавлялась.

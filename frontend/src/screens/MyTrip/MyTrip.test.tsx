@@ -370,10 +370,12 @@ describe('MyTrip', () => {
 
     it('все на месте — «Пора заказывать такси»; ссылка Яндекс Go открывается', async () => {
       const data = assigned();
-      const url = 'https://go.yandex/route?x=1';
+      const url =
+        'https://3.redirect.appmetrica.yandex.com/route?end-lat=56&end-lon=60&ref=fellowtravelers&appmetrica_tracking_id=25395763362139037';
       renderMyTrip(
         {
           ...data,
+          event: { ...data.event, destination: { address: 'Музей', lat: 56, lon: 60 } },
           transfer: {
             ...data.transfer!,
             members: data.transfer!.members.map((m) => ({ ...m, at_meeting_point: true })),
