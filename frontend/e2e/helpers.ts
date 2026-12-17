@@ -70,17 +70,19 @@ export function escapeRegExp(value: string): string {
 }
 
 /** Создание группы с «Моих групп»: заполняет форму и ждёт экран управления группой. */
-export async function createEvent(page: Page, title: string): Promise<void> {
+export async function createEvent(
+  page: Page,
+  title: string,
+  pick?: (page: Page) => Promise<void>,
+): Promise<void> {
   await page.getByRole('button', { name: 'Создать группу', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Создать группу', exact: true })).toBeVisible();
 
   await page.getByLabel('Название', { exact: true }).fill(title);
   await page.getByLabel('Начало', { exact: true }).fill(moscowDate(-1));
   await page.getByLabel('Окончание', { exact: true }).fill(moscowDate(1));
-  await page.getByLabel('Место сбора', { exact: true }).fill('Терминал D, выход 3');
-  await page.getByLabel('Координаты места сбора', { exact: true }).fill('55.9723, 37.4143');
-  await page.getByLabel('Адрес назначения', { exact: true }).fill('Отель «Космос»');
-  await page.getByLabel('Координаты адреса назначения', { exact: true }).fill('55.82, 37.64');
+  await page.getByLabel('Адрес', { exact: true }).fill('Отель «Космос»');
+  if (pick) await pick(page);
   await page
     .getByLabel('Инструкция для участников', { exact: true })
     .fill('Встречаемся у стойки информации в терминале D');
@@ -193,4 +195,25 @@ export async function refreshMyTrip(page: Page): Promise<void> {
   await button.click();
   await response;
   await expect(button).toBeEnabled();
+}
+
+/** Проверяем ссылку в момент передачи из Mini App в Telegram, не открывая внешний сервис. */
+export async function taxiLink(page: Page): Promise<URL> {
+  await page.evaluate(() => {
+    const proxy = (
+      globalThis as unknown as {
+        TelegramWebviewProxy: { postEvent: (name: string, body: string) => void };
+      }
+    ).TelegramWebviewProxy;
+    const post = proxy.postEvent.bind(proxy);
+    proxy.postEvent = (name, body) => {
+      if (name === 'web_app_open_link') {
+        sessionStorage.setItem('test:taxi', JSON.parse(body).url);
+      } else post(name, body);
+    };
+  });
+  await page.getByRole('button', { name: 'Заказать такси' }).click();
+  const link = await page.evaluate(() => sessionStorage.getItem('test:taxi'));
+  expect(link).toBeTruthy();
+  return new URL(link!);
 }

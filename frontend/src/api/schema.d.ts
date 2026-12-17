@@ -630,9 +630,9 @@ export interface components {
             starts_on: string;
             /** Format: date */
             ends_on: string;
-            meeting_point: components["schemas"]["Point"];
+            meeting_point?: components["schemas"]["Point"];
             /** @description Уже с подстановкой — если не задана отдельно, равна meeting_point */
-            pickup_point: components["schemas"]["Point"];
+            pickup_point?: components["schemas"]["Point"];
             destination: components["schemas"]["Point"];
             meeting_instruction: string;
             chat_url: string | null;
@@ -949,8 +949,8 @@ export interface components {
             transfer: components["schemas"]["Transfer"] | null;
             /** @description Данные для перехода в такси (CAP-10) */
             taxi: {
-                from: components["schemas"]["Point"];
-                to: components["schemas"]["Point"];
+                from?: components["schemas"]["Point"];
+                to?: components["schemas"]["Point"];
                 /**
                  * Format: uri
                  * @description null, если у мероприятия нет координат или ссылка такси не настроена на сервере

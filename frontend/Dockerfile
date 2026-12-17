@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+ARG VITE_YANDEX_MAPS_API_KEY=
 ARG VITE_BOT_USERNAME=
 ENV VITE_BOT_USERNAME=$VITE_BOT_USERNAME
 RUN npm run build

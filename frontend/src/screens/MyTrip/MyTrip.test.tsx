@@ -126,7 +126,9 @@ describe('MyTrip', () => {
       expect(screen.getByText('22 августа · 2 чемодана')).toBeInTheDocument();
       expect(screen.getByText('Ждём у стойки информации')).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Как найтись в аэропорту' })).toBeInTheDocument();
-      expect(screen.getByText('Куда едем: Геленджик, ул. Курортная, 1')).toBeInTheDocument();
+      expect(
+        screen.getByText('Адрес мероприятия: Геленджик, ул. Курортная, 1'),
+      ).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Я на месте/ })).not.toBeInTheDocument();
       expect(screen.queryByText('Заказ такси')).not.toBeInTheDocument();
     });
@@ -209,21 +211,6 @@ describe('MyTrip', () => {
   });
 
   describe('как найтись', () => {
-    it('посадка в такси — только если отличается от места сбора', async () => {
-      const event = makeEvent({ is_participant: true, chat_url: null });
-      const { unmount } = renderMyTrip(makeMyTrip({ event }));
-      expect(await screen.findByText(/Место сбора: Аэропорт Геленджик/)).toBeInTheDocument();
-      expect(screen.queryByText(/Посадка в такси/)).not.toBeInTheDocument();
-      unmount();
-
-      renderMyTrip(
-        makeMyTrip({
-          event: makeEvent({ is_participant: true, pickup_point: { address: 'Парковка P1' } }),
-        }),
-      );
-      expect(await screen.findByText('Посадка в такси: Парковка P1')).toBeInTheDocument();
-    });
-
     it('инструкция с переносами строк', async () => {
       const event = makeEvent({ is_participant: true, meeting_instruction: 'Строка 1\nСтрока 2' });
       renderMyTrip(makeMyTrip({ event }));
@@ -232,17 +219,17 @@ describe('MyTrip', () => {
       expect(text).toHaveClass('instruction');
     });
 
-    it('место сбора открывается на карте — по координатам или адресу', async () => {
+    it('адрес открывается на карте — по координатам или адресу', async () => {
       const event = makeEvent({
         is_participant: true,
-        meeting_point: {
+        destination: {
           address: 'Аэропорт Геленджик, выход № 3',
           lat: 44.5622,
           lon: 38.0848,
         },
       });
       renderMyTrip(makeMyTrip({ event }));
-      await click(/Открыть место сбора на карте/);
+      await click(/Открыть на карте/);
       expect(api.openExternal).toHaveBeenCalledWith(
         'https://yandex.ru/maps/?ll=38.0848%2C44.5622&pt=38.0848%2C44.5622&z=17&l=map',
       );
@@ -299,7 +286,7 @@ describe('MyTrip', () => {
           application: makeApplication({ status: 'solo', trip: makeTrainTrip() }),
         }),
       );
-      expect(await screen.findByText(/Когда приедете, отправляйтесь/)).toBeInTheDocument();
+      expect(await screen.findByText(/Когда приедете, выберите/)).toBeInTheDocument();
     });
 
     it('cancelled: «Участие отменено» → «Вернуться в поиск»', async () => {
@@ -356,15 +343,29 @@ describe('MyTrip', () => {
   });
 
   describe('такси', () => {
-    it('адреса копируются, без ссылки Яндекс Go кнопки нет', async () => {
+    it('копирование и поиск по адресу без координат', async () => {
       renderMyTrip(makeMyTrip(), NEAR_ARRIVAL);
       expect(await screen.findByRole('heading', { name: 'Заказ такси' })).toBeInTheDocument();
       expect(screen.getByText('Закажите такси до места назначения')).toBeInTheDocument();
-      expect(screen.getByText('Откуда: Аэропорт Геленджик, выход № 3')).toBeInTheDocument();
-      await click('Скопировать адрес: куда');
+      expect(screen.queryByText(/Откуда:/)).not.toBeInTheDocument();
+      await click('Скопировать адрес');
       expect(api.copyToClipboard).toHaveBeenCalledWith('Геленджик, ул. Курортная, 1');
-      expect(await screen.findByText('Адрес назначения скопирован')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Заказать такси/ })).not.toBeInTheDocument();
+      expect(await screen.findByText('Адрес скопирован')).toBeInTheDocument();
+      await click(/Заказать такси/);
+      expect(new URL(api.openExternal.mock.calls[0]![0]).searchParams.get('text')).toBe(
+        'Геленджик, ул. Курортная, 1',
+      );
+    });
+
+    it('без Go открывает точную метку в Картах', async () => {
+      const event = makeEvent({
+        is_admin: false,
+        is_participant: true,
+        destination: { address: 'Музей', lat: 56, lon: 60 },
+      });
+      renderMyTrip(makeMyTrip({ event }), NEAR_ARRIVAL);
+      await click(/Заказать такси/);
+      expect(new URL(api.openExternal.mock.calls[0]![0]).searchParams.get('pt')).toBe('60,56');
     });
 
     it('все на месте — «Пора заказывать такси»; ссылка Яндекс Go открывается', async () => {

@@ -67,12 +67,12 @@ describe('TransferDetails', () => {
     api.markAdminTransferDeparted.mockResolvedValue({ ...SECOND, status: 'departed' });
   });
 
-  it('номер, статус «Собираются», состав с рейсом и отметками, место сбора', async () => {
+  it('номер, статус «Собираются», состав с рейсом и отметками, адрес мероприятия', async () => {
     renderDetails();
     expect(await screen.findByRole('heading', { name: 'Трансфер 2' })).toBeInTheDocument();
     const status = screen.getByRole('region', { name: 'Статус трансфера' });
     expect(status).toHaveTextContent('Собираются');
-    expect(status).toHaveTextContent('Ждём, пока все придут к месту сбора');
+    expect(status).toHaveTextContent('Ждём, пока все отметятся');
     expect(screen.getByRole('heading', { name: 'Кто едет · 3' })).toBeInTheDocument();
 
     const [egor, luna] = within(screen.getByRole('list', { name: 'Кто едет' })).getAllByRole(
@@ -86,7 +86,7 @@ describe('TransferDetails', () => {
       'tel:+79122042912',
     );
     expect(luna).toHaveTextContent('SU 1148 • 12:25 · На месте');
-    expect(screen.getByText('Место сбора: Аэропорт Геленджик, выход № 3')).toBeInTheDocument();
+    expect(screen.getByText('Адрес мероприятия: Геленджик, ул. Курортная, 1')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /общий чат/ })).not.toBeInTheDocument();
   });
 
@@ -97,7 +97,7 @@ describe('TransferDetails', () => {
     renderDetails();
     const status = await screen.findByRole('region', { name: 'Статус трансфера' });
     expect(status).toHaveTextContent('Готов к заказу такси');
-    expect(status).toHaveTextContent('Все участники пришли к месту сбора');
+    expect(status).toHaveTextContent('Все участники готовы к поездке');
   });
 
   it('уехали — «Уехали», у участника отметка', async () => {

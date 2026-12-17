@@ -944,7 +944,7 @@ components:
 
     Event:
       type: object
-      required: [id, title, starts_on, ends_on, meeting_point, pickup_point, destination,
+      required: [id, title, starts_on, ends_on, destination,
                  meeting_instruction, chat_url, join_open, is_admin, is_participant]
       properties:
         id: { type: string, format: uuid }
@@ -1275,7 +1275,7 @@ components:
         taxi:
           type: object
           description: Данные для перехода в такси (CAP-10)
-          required: [from, to, yandex_go_url]
+          required: [yandex_go_url]
           properties:
             from: { $ref: '#/components/schemas/Point' }
             to: { $ref: '#/components/schemas/Point' }

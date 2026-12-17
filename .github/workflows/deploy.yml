@@ -122,7 +122,9 @@ jobs:
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: ./frontend
-          build-args: VITE_BOT_USERNAME=${{ secrets.BOT_USERNAME }}
+          build-args: |
+            VITE_YANDEX_MAPS_API_KEY=${{ vars.VITE_YANDEX_MAPS_API_KEY }}
+            VITE_BOT_USERNAME=${{ secrets.BOT_USERNAME }}
           push: true
           tags: cr.yandex/${{ secrets.YC_REGISTRY_ID }}/web:${{ github.sha }}
           provenance: false

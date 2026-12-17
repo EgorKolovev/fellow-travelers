@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="origin" />
+    <title>Точка мероприятия</title>
+    <style>
+      html,
+      body,
+      #map {
+        height: 100%;
+        margin: 0;
+      }
+      .pin {
+        width: 22px;
+        height: 22px;
+        background: #1769e0;
+        border: 3px solid white;
+        border-radius: 50% 50% 50% 0;
+        transform: translate(-50%, -85%) rotate(-45deg);
+        box-shadow: 0 2px 6px #0005;
+      }
+    </style>
+    <script defer src="/event-map.js"></script>
+  </head>
+  <body>
+    <div id="map"></div>
+  </body>
+</html>

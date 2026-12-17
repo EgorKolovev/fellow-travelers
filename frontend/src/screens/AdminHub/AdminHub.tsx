@@ -127,7 +127,7 @@ export function AdminHub() {
             <Option
               leading={<Icon icon={Settings} size={24} />}
               title="Настройки группы"
-              subtitle="Точки, инструкция, вступление"
+              subtitle="Адрес, инструкция, вступление"
               onClick={go('/admin/settings')}
             />
           </li>

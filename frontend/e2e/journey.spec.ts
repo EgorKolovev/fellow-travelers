@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import {
   addFlight,
+  taxiLink,
   applyForFlight,
   createEvent,
   escapeRegExp,
@@ -62,7 +63,9 @@ test('основной путь: группа, подбор, контакты, �
       const fellows = maria.page.getByRole('list', { name: 'Попутчики' });
       await expect(fellows).toContainText('Антон Максимов');
       await expect(fellows).toContainText('+7 999 000 00 03');
-      await expect(maria.page.getByRole('button', { name: 'Заказать такси' })).toBeVisible();
+      const maps = await taxiLink(maria.page);
+      expect(maps.origin).toBe('https://yandex.ru');
+      expect(maps.searchParams.get('text')).toBe('Отель «Космос»');
     });
 
     await test.step('Отметка «Я на месте» видна Антону', async () => {

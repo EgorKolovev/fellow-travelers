@@ -1,8 +1,9 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, MapPin } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { ApiError } from '../../api/errors';
 import { Button } from '../../ui/Button/Button';
-import { Checkbox } from '../../ui/Checkbox/Checkbox';
+import { useNavigate, useSearchParams } from 'react-router';
+import { LocationPicker } from '../../ui/LocationPicker/LocationPicker';
 import { Form, FormFields, FormFooter } from '../../ui/Form/Form';
 import { Icon } from '../../ui/Icon/Icon';
 import { SectionHeader } from '../../ui/SectionHeader/SectionHeader';
@@ -66,22 +67,13 @@ export function EventForm({ initial, submitLabel, onSubmit, pending = false, err
 
   function set<K extends keyof EventFormValues>(key: K, value: EventFormValues[K]) {
     setValues((v) => ({ ...v, [key]: value }));
-    if (key !== 'pickup_same') {
-      setTouchedAfterError((s) => new Set(s).add(key as EventFormField));
-    }
+    setTouchedAfterError((s) => new Set(s).add(key));
   }
 
-  /** Адрес изменился — старые координаты к нему не относятся, очищаем. */
-  function setAddress(
-    addressKey: 'meeting_address' | 'pickup_address' | 'destination_address',
-    coordsKey: 'meeting_coords' | 'pickup_coords' | 'destination_coords',
-    value: string,
-  ) {
-    setValues((v) =>
-      v[addressKey] === value ? v : { ...v, [addressKey]: value, [coordsKey]: '' },
-    );
-    setTouchedAfterError((s) => new Set(s).add(addressKey));
-  }
+  // Новая запись в памяти роутера: Telegram BackButton закрывает только карту.
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const closePicker = () => void navigate(-1);
 
   function submit() {
     if (datesError) return;
@@ -126,77 +118,45 @@ export function EventForm({ initial, submitLabel, onSubmit, pending = false, err
           </div>
         </FormGroup>
 
-        <FormGroup title="Место сбора и посадки">
+        <FormGroup title="Адрес мероприятия">
           <TextInput
-            label="Место сбора"
-            multiline
-            rows={2}
-            value={values.meeting_address}
-            onChange={(v) => setAddress('meeting_address', 'meeting_coords', v)}
-            placeholder="Аэропорт, вокзал, терминал"
-            maxLength={ADDRESS_MAX}
-            error={errorOf('meeting_address')}
-            required
-          />
-          <TextInput
-            label="Координаты места сбора"
-            value={values.meeting_coords}
-            onChange={(v) => set('meeting_coords', v)}
-            placeholder="55.9723, 37.4143"
-            hint="Необязательно. Широта, долгота через запятую — для карты и Яндекс Go"
-            autoComplete="off"
-            error={errorOf('meeting_coords')}
-          />
-          <Checkbox
-            label="Посадка в такси там же, где сбор"
-            checked={values.pickup_same}
-            onChange={(v) => set('pickup_same', v)}
-          />
-          {!values.pickup_same && (
-            <>
-              <TextInput
-                label="Точка посадки"
-                multiline
-                rows={2}
-                value={values.pickup_address}
-                onChange={(v) => setAddress('pickup_address', 'pickup_coords', v)}
-                maxLength={ADDRESS_MAX}
-                error={errorOf('pickup_address')}
-                required
-              />
-              <TextInput
-                label="Координаты точки посадки"
-                value={values.pickup_coords}
-                onChange={(v) => set('pickup_coords', v)}
-                placeholder="55.9723, 37.4143"
-                hint="Необязательно"
-                autoComplete="off"
-                error={errorOf('pickup_coords')}
-              />
-            </>
-          )}
-        </FormGroup>
-
-        <FormGroup title="Куда едем">
-          <TextInput
-            label="Адрес назначения"
+            label="Адрес"
+            placeholder="Город, улица, дом"
             multiline
             rows={2}
             value={values.destination_address}
-            onChange={(v) => setAddress('destination_address', 'destination_coords', v)}
+            onChange={(v) => {
+              if (values.destination_address.trim() !== v.trim()) set('destination_coords', null);
+              set('destination_address', v);
+            }}
             maxLength={ADDRESS_MAX}
-            error={errorOf('destination_address')}
+            error={errorOf('destination_address') ?? errorOf('destination_coords')}
             required
           />
-          <TextInput
-            label="Координаты адреса назначения"
-            value={values.destination_coords}
-            onChange={(v) => set('destination_coords', v)}
-            placeholder="44.5622, 38.0848"
-            hint="Необязательно. Нужны для перехода в Яндекс Go"
-            autoComplete="off"
-            error={errorOf('destination_coords')}
-          />
+          {values.destination_coords && (
+            <p role="status" className={styles.selected}>
+              Точка указана
+            </p>
+          )}
+          <Button
+            variant="secondary"
+            icon={<Icon icon={MapPin} />}
+            disabled={pending || !values.destination_address.trim()}
+            onClick={() => setParams({ map: '1' })}
+          >
+            {values.destination_coords ? 'Изменить на карте' : 'Указать на карте'}
+          </Button>
+          {params.get('map') === '1' && (
+            <LocationPicker
+              address={values.destination_address.trim()}
+              initial={values.destination_coords}
+              onCancel={closePicker}
+              onConfirm={(point) => {
+                set('destination_coords', point);
+                closePicker();
+              }}
+            />
+          )}
         </FormGroup>
 
         <FormGroup title="Инструкция и связь">

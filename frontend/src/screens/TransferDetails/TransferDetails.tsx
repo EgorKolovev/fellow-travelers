@@ -28,12 +28,12 @@ const STATE: Record<TransferState, { title: string; text: string; tone: string |
   departed: { title: 'Уехали', text: 'Все участники отметили «Уехал»', tone: styles.soft },
   ready: {
     title: 'Готов к заказу такси',
-    text: 'Все участники пришли к месту сбора',
+    text: 'Все участники готовы к поездке',
     tone: styles.success,
   },
   gathering: {
     title: 'Собираются',
-    text: 'Ждём, пока все придут к месту сбора',
+    text: 'Ждём, пока все отметятся',
     tone: styles.accent,
   },
 };
@@ -85,7 +85,7 @@ function TransferBody({ event, transfer, onEdit, onDepart }: TransferBodyProps) 
             };
           })}
         />
-        <p className={styles.muted}>Место сбора: {event.meeting_point.address}</p>
+        <p className={styles.muted}>Адрес мероприятия: {event.destination.address}</p>
         {chatUrl && isTelegramChatUrl(chatUrl) && (
           <Button
             variant="secondary"

@@ -1,0 +1,37 @@
+.picker {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  background: var(--surface-low);
+  color: var(--text-heavy);
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+
+.picker[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.picker h2,
+.picker p {
+  margin: 0;
+}
+.picker h2 {
+  font-size: 20px;
+}
+.address {
+  overflow-wrap: anywhere;
+  max-height: 15vh;
+  overflow-y: auto;
+}
+.picker iframe {
+  width: 100%;
+  flex: 1;
+  min-height: 160px;
+  border: none;
+  border-radius: var(--radius-l);
+}

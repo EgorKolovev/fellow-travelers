@@ -1,51 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import {
-  COORDINATES_FORMAT_ERROR,
-  COORDINATES_RANGE_ERROR,
-  formatCoordinates,
-  parseCoordinates,
-} from './coordinates';
+import { coordinates } from './coordinates';
 
-describe('parseCoordinates', () => {
+describe('coordinates', () => {
   it.each([
-    ['55.9723, 37.4143', { lat: 55.9723, lon: 37.4143 }],
-    [' 55.9723 37.4143 ', { lat: 55.9723, lon: 37.4143 }],
-    ['55.9723;37.4143', { lat: 55.9723, lon: 37.4143 }],
-    ['-33.9, -70.6', { lat: -33.9, lon: -70.6 }],
-    ['90, 180', { lat: 90, lon: 180 }],
-  ])('%s → координаты', (value, expected) => {
-    expect(parseCoordinates(value)).toEqual({ kind: 'ok', value: expected });
+    null,
+    {},
+    { lat: 45 },
+    { lon: 55 },
+    { lat: '20', lon: 15 },
+    { lat: NaN, lon: 0 },
+    { lat: 91, lon: 0 },
+    { lat: 0, lon: -181 },
+  ])('отклоняет %j', (point) => {
+    expect(coordinates(point)).toBeNull();
   });
-
-  it('пустая строка — координат нет', () => {
-    expect(parseCoordinates('  ')).toEqual({ kind: 'empty' });
-  });
-
-  it.each(['55.9', '55.9, 37.4, 1', 'широта, долгота', '55,9, 37,4'])(
-    'неверный формат: %s',
-    (value) => {
-      expect(parseCoordinates(value)).toEqual({
-        kind: 'error',
-        message: COORDINATES_FORMAT_ERROR,
-      });
-    },
-  );
-
-  it.each(['91, 37', '-91, 37', '55, 181', '55, -181'])('вне диапазона: %s', (value) => {
-    expect(parseCoordinates(value)).toEqual({ kind: 'error', message: COORDINATES_RANGE_ERROR });
-  });
-});
-
-describe('formatCoordinates', () => {
-  it('координаты из API → строка поля', () => {
-    expect(formatCoordinates(55.9723, 37.4143)).toBe('55.9723, 37.4143');
-  });
-
-  it.each([
-    [null, 37],
-    [55, null],
-    [undefined, undefined],
-  ])('неполные координаты → пустая строка (%s, %s)', (lat, lon) => {
-    expect(formatCoordinates(lat, lon)).toBe('');
+  it('оставляет только валидные координаты, включая ноль', () => {
+    expect(coordinates({ lat: 0, lon: 180, extra: true })).toEqual({ lat: 0, lon: 180 });
   });
 });

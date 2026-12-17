@@ -2,7 +2,7 @@ import type { Point } from '../api/types';
 
 /**
  * Ссылка на точку во внешних картах (CAP-08, MVP): по координатам, если они заданы,
- * иначе поиском по адресу. Встроенную карту не рисуем — открываем Яндекс Карты.
+ * иначе поиском по адресу.
  */
 export function yandexMapsUrl(point: Pick<Point, 'address' | 'lat' | 'lon'>): string {
   if (

@@ -34,7 +34,7 @@ describe('EventSettings', () => {
 
     const title = await screen.findByLabelText('Название');
     expect(title).toHaveValue('Слёт в Геленджике');
-    expect(screen.getByLabelText('Посадка в такси там же, где сбор')).toBeChecked();
+    expect(screen.getByLabelText('Адрес')).toHaveValue(event.destination.address);
     expect(screen.getByLabelText('Ссылка на общий чат')).toHaveValue('https://t.me/+chat');
 
     await userEvent.clear(title);
@@ -49,16 +49,16 @@ describe('EventSettings', () => {
     expect(await screen.findByTestId('location')).toHaveTextContent(new RegExp(`^${HUB}$`));
   });
 
-  it('включили «посадка там же» → pickup_point: null', async () => {
-    const event = makeEvent({ pickup_point: { address: 'Парковка P1' } });
+  it('правка адреса удаляет прежнюю метку', async () => {
+    const event = makeEvent({ destination: { address: 'Отель', lat: 55, lon: 37 } });
     api.fetchEvent.mockResolvedValue(event);
     api.updateEvent.mockResolvedValue(event);
     renderSettings();
-
-    expect(await screen.findByLabelText('Точка посадки')).toHaveValue('Парковка P1');
-    await userEvent.click(screen.getByLabelText('Посадка в такси там же, где сбор'));
+    expect(await screen.findByText('Точка указана')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Адрес'), ' 2');
+    expect(screen.queryByText('Точка указана')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Сохранить/ }));
-    expect(api.updateEvent).toHaveBeenCalledWith(EVENT_ID, { pickup_point: null });
+    expect(api.updateEvent).toHaveBeenCalledWith(EVENT_ID, { destination: { address: 'Отель 2' } });
   });
 
   it('без изменений — без запроса, назад в хаб', async () => {

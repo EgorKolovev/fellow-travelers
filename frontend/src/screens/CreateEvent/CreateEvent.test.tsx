@@ -22,8 +22,7 @@ async function fillRequired() {
   await user.type(screen.getByLabelText('Название'), 'Слёт');
   await user.type(screen.getByLabelText('Начало'), '2026-08-22');
   await user.type(screen.getByLabelText('Окончание'), '2026-08-24');
-  await user.type(screen.getByLabelText('Место сбора'), 'Аэропорт, выход 3');
-  await user.type(screen.getByLabelText('Адрес назначения'), 'Отель');
+  await user.type(screen.getByLabelText('Адрес'), 'Отель');
   await user.type(screen.getByLabelText('Инструкция для участников'), 'Ждём у стойки');
   return user;
 }
@@ -39,22 +38,17 @@ describe('CreateEvent', () => {
     renderCreate();
     expect(screen.getByText('Новая группа')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Создать группу' })).toBeInTheDocument();
-    for (const section of [
-      'Основное',
-      'Место сбора и посадки',
-      'Куда едем',
-      'Инструкция и связь',
-    ]) {
+    for (const section of ['Основное', 'Адрес мероприятия', 'Инструкция и связь']) {
       expect(screen.getByRole('heading', { name: section })).toBeInTheDocument();
     }
 
     await userEvent.click(submit());
     expect(screen.getByLabelText('Название')).toHaveAccessibleDescription('Укажите название');
-    expect(screen.getByLabelText('Место сбора')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Адрес')).toHaveAttribute('aria-invalid', 'true');
     expect(createEvent).not.toHaveBeenCalled();
   });
 
-  it('посадка там же → pickup_point: null; успех → управление группой с заменой', async () => {
+  it('создание с одним адресом, успех → управление группой с заменой', async () => {
     createEvent.mockResolvedValue(makeEvent());
     const { router } = renderCreate();
     const user = await fillRequired();
@@ -64,25 +58,12 @@ describe('CreateEvent', () => {
       title: 'Слёт',
       starts_on: '2026-08-22',
       ends_on: '2026-08-24',
-      meeting_point: { address: 'Аэропорт, выход 3' },
-      pickup_point: null,
       destination: { address: 'Отель' },
       meeting_instruction: 'Ждём у стойки',
       chat_url: null,
     });
     expect(await screen.findByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/admin`);
     expect(router.state.historyAction).toBe('REPLACE');
-  });
-
-  it('своя точка посадки обязательна', async () => {
-    renderCreate();
-    const user = await fillRequired();
-    await user.click(screen.getByLabelText('Посадка в такси там же, где сбор'));
-    await user.click(submit());
-    expect(screen.getByLabelText('Точка посадки')).toHaveAccessibleDescription(
-      'Укажите точку посадки',
-    );
-    expect(createEvent).not.toHaveBeenCalled();
   });
 
   it('чат — только https://t.me/…', async () => {
@@ -148,7 +129,7 @@ describe('CreateEvent', () => {
   it('422: details.fields — под поля, message — под кнопку', async () => {
     createEvent.mockRejectedValue(
       new ApiError(422, 'VALIDATION_ERROR', 'Проверьте введённые данные', {
-        'meeting_point.address': 'Слишком длинный адрес',
+        'destination.address': 'Слишком длинный адрес',
         ends_on: 'Дата окончания раньше даты начала',
       }),
     );
@@ -157,15 +138,13 @@ describe('CreateEvent', () => {
     await user.click(submit());
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Проверьте введённые данные');
-    expect(screen.getByLabelText('Место сбора')).toHaveAccessibleDescription(
-      'Слишком длинный адрес',
-    );
+    expect(screen.getByLabelText('Адрес')).toHaveAccessibleDescription('Слишком длинный адрес');
     expect(screen.getByLabelText('Окончание')).toHaveAccessibleDescription(
       'Дата окончания раньше даты начала',
     );
 
     // Поле поправили — серверная ошибка под ним пропадает.
-    await user.type(screen.getByLabelText('Место сбора'), '!');
-    expect(screen.getByLabelText('Место сбора')).not.toHaveAttribute('aria-invalid');
+    await user.type(screen.getByLabelText('Адрес'), '!');
+    expect(screen.getByLabelText('Адрес')).not.toHaveAttribute('aria-invalid');
   });
 });

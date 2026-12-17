@@ -27,3 +27,9 @@
   line-height: 20px;
   color: var(--text-error);
 }
+
+.selected {
+  margin: 0;
+  color: var(--text-accent);
+  font-size: 14px;
+}

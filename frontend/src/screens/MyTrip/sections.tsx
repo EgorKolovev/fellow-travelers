@@ -19,8 +19,6 @@ import { everyoneAtMeetingPoint, memberCaption } from './phase';
 
 /** «Как найтись» без вида транспорта или «Как найтись в аэропорту / на вокзале». */
 export function MeetSection({ event, mode }: { event: Event; mode?: TripMode }) {
-  const meeting = event.meeting_point.address;
-  const pickup = event.pickup_point.address;
   const chatUrl = event.chat_url;
   const title = mode ? `Как найтись ${pointPlacePhrase(locationKindForMode(mode))}` : 'Как найтись';
   return (
@@ -29,15 +27,13 @@ export function MeetSection({ event, mode }: { event: Event; mode?: TripMode }) 
       {event.meeting_instruction && (
         <p className={styles.instruction}>{event.meeting_instruction}</p>
       )}
-      <p className={styles.text}>Место сбора: {meeting}</p>
-      {pickup !== meeting && <p className={styles.text}>Посадка в такси: {pickup}</p>}
-      <p className={styles.text}>Куда едем: {event.destination.address}</p>
+      <p className={styles.text}>Адрес мероприятия: {event.destination.address}</p>
       <Button
         variant="secondary"
         icon={<Icon icon={MapPin} />}
-        onClick={() => openExternal(yandexMapsUrl(event.meeting_point))}
+        onClick={() => openExternal(yandexMapsUrl(event.destination))}
       >
-        Открыть место сбора на карте
+        Открыть на карте
       </Button>
       {chatUrl && isTelegramChatUrl(chatUrl) && (
         <Button
@@ -91,7 +87,7 @@ export function FellowsSection({
       <section className={styles.section}>
         <SectionHeader
           title="Вы едете один"
-          description={`Когда ${tripWords(app.trip.mode).whenYouArrive}, отправляйтесь к точке посадки такси`}
+          description={`Когда ${tripWords(app.trip.mode).whenYouArrive}, выберите удобное место подачи такси`}
         />
         <Button
           variant="secondary"
@@ -188,11 +184,8 @@ export function MarksSection({ app, onMeetingPoint, onDeparted, pending }: Marks
   );
 }
 
-type Copied = { what: 'from' | 'to'; ok: boolean } | null;
-
-/** Такси CAP-10: откуда и куда с копированием, «Заказать такси», если есть ссылка. */
 export function TaxiSection({ myTrip }: { myTrip: MyTrip }) {
-  const [copied, setCopied] = useState<Copied>(null);
+  const [copied, setCopied] = useState<string | false | null>(null);
   const { taxi, transfer, application } = myTrip;
   const together = application?.status === 'assigned' && transfer !== null;
   const title =
@@ -200,50 +193,37 @@ export function TaxiSection({ myTrip }: { myTrip: MyTrip }) {
   const text = together
     ? 'Договоритесь с попутчиками, кто закажет машину'
     : 'Закажите такси до места назначения';
-  const url = taxi.yandex_go_url;
-
-  async function copy(what: 'from' | 'to', address: string) {
-    setCopied({ what, ok: await copyToClipboard(address) });
-  }
-
-  const row = (what: 'from' | 'to', label: string, address: string) => (
-    <div className={styles.address}>
-      <p className={styles.addressText}>
-        {label}: {address}
-      </p>
-      <button
-        type="button"
-        className={styles.copy}
-        onClick={() => void copy(what, address)}
-        aria-label={`Скопировать адрес: ${label.toLowerCase()}`}
-      >
-        Скопировать
-      </button>
-    </div>
-  );
+  const { destination } = myTrip.event;
+  const url = isSafeExternalUrl(taxi.yandex_go_url)
+    ? taxi.yandex_go_url
+    : yandexMapsUrl(destination);
 
   return (
     <section className={styles.section} aria-label="Такси">
       <SectionHeader title={title} description={text} />
       <div className={styles.card}>
-        {row('from', 'Откуда', taxi.from.address)}
-        {row('to', 'Куда', taxi.to.address)}
+        <div className={styles.address}>
+          <p className={styles.addressText}>{destination.address}</p>
+          <button
+            type="button"
+            className={styles.copy}
+            aria-label="Скопировать адрес"
+            onClick={async () =>
+              setCopied((await copyToClipboard(destination.address)) && destination.address)
+            }
+          >
+            Скопировать
+          </button>
+        </div>
         <p className={styles.muted} aria-live="polite">
-          {copied &&
-            (copied.ok
-              ? `Адрес ${copied.what === 'from' ? 'посадки' : 'назначения'} скопирован`
-              : 'Не удалось скопировать — выделите адрес вручную')}
+          {copied === false
+            ? 'Не удалось скопировать — выделите адрес вручную'
+            : copied === destination.address && 'Адрес скопирован'}
         </p>
       </div>
-      {isSafeExternalUrl(url) && (
-        <Button
-          variant="dark"
-          icon={<Icon icon={CarTaxiFront} />}
-          onClick={() => openExternal(url)}
-        >
-          Заказать такси
-        </Button>
-      )}
+      <Button variant="dark" icon={<Icon icon={CarTaxiFront} />} onClick={() => openExternal(url)}>
+        Заказать такси
+      </Button>
     </section>
   );
 }
