@@ -64,7 +64,7 @@ class EventCreate(BaseModel):
     title: Title
     starts_on: date
     ends_on: date
-    meeting_point: Point
+    meeting_point: Point = Point(address="См. инструкцию для участников")
     pickup_point: Point | None = None
     destination: Point
     meeting_instruction: MeetingInstruction

@@ -44,9 +44,6 @@ class MyTrip(BaseModel):
             taxi=Taxi(
                 from_=event_out.pickup_point,
                 to=event_out.destination,
-                yandex_go_url=yandex_go_url(
-                    event_out.pickup_point.model_dump(),
-                    event_out.destination.model_dump(),
-                ),
+                yandex_go_url=yandex_go_url(event_out.destination),
             ),
         )

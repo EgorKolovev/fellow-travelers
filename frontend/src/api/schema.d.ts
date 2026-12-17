@@ -586,7 +586,7 @@ export interface components {
              * @description >= starts_on
              */
             ends_on: string;
-            meeting_point: components["schemas"]["Point"];
+            meeting_point?: components["schemas"]["Point"];
             /** @description Точка посадки в такси; null — совпадает с местом сбора */
             pickup_point?: components["schemas"]["Point"] | null;
             destination: components["schemas"]["Point"];
@@ -953,7 +953,7 @@ export interface components {
                 to: components["schemas"]["Point"];
                 /**
                  * Format: uri
-                 * @description null, если у точек нет координат или ссылка такси не настроена на сервере
+                 * @description null, если у мероприятия нет координат или ссылка такси не настроена на сервере
                  */
                 yandex_go_url: string | null;
             };

@@ -888,7 +888,7 @@ components:
     # ------------------------------------------------------------ группы
     EventCreate:
       type: object
-      required: [title, starts_on, ends_on, meeting_point, destination, meeting_instruction]
+      required: [title, starts_on, ends_on, destination, meeting_instruction]
       properties:
         title: { type: string, minLength: 1, maxLength: 200 }
         starts_on: { type: string, format: date }
@@ -1282,7 +1282,7 @@ components:
             yandex_go_url:
               type: [string, 'null']
               format: uri
-              description: 'null, если у точек нет координат или ссылка такси не настроена на сервере'
+              description: 'null, если у мероприятия нет координат или ссылка такси не настроена на сервере'
 
     # ------------------------------------------------------------ админ
     AdminParticipant:

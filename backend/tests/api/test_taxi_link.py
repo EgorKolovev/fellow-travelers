@@ -1,4 +1,4 @@
-"""Ссылка Яндекс Go в GET /my-trip: координаты обеих точек + настроенный ключ (M-05).
+"""Ссылка Яндекс Go в GET /my-trip: координаты мероприятия + настроенный ключ (M-05).
 
 Группа создаётся через API; её админ и участник — `user` (telegram 42),
 участие добавляется фабрикой членства.
@@ -26,7 +26,6 @@ def event_payload(**overrides: Any) -> dict[str, Any]:
         "title": "Конференция",
         "starts_on": "2026-11-12",
         "ends_on": "2026-11-14",
-        "meeting_point": {"address": "Терминал D", "lat": 55.97, "lon": 37.41},
         "destination": {"address": "Отель", "lat": 55.75, "lon": 37.62},
         "meeting_instruction": "У стойки информации",
     }
@@ -76,11 +75,8 @@ async def test_link_built_from_coordinates(
     url = data["taxi"]["yandex_go_url"]
     assert url is not None
     assert url.startswith("https://3.redirect.appmetrica.yandex.com/route?")
-    assert "start-lat=" in url
-    assert "end-lon=" in url
+    assert "start-" not in url
     assert f"appmetrica_tracking_id={TRACKING_ID}" in url
-    # pickup_point не задан — ссылка от места сбора до конца поездки
-    assert "start-lat=55.97&start-lon=37.41" in url
     assert "end-lat=55.75&end-lon=37.62" in url
 
 
@@ -102,42 +98,9 @@ async def test_link_is_none_without_coordinates(
         api_client,
         db_session,
         user,
-        meeting_point={"address": "Аэропорт"},
         destination={"address": "Отель"},
     )
 
     data = (await get_trip(api_client, event_id)).json()
 
     assert data["taxi"]["yandex_go_url"] is None
-
-
-async def test_no_pickup_point_falls_back_to_meeting_point(
-    monkeypatch: pytest.MonkeyPatch, api_client: AsyncClient, db_session: AsyncSession, user: User
-) -> None:
-    event_id = await participant_group(monkeypatch, api_client, db_session, user)
-
-    data = (await get_trip(api_client, event_id)).json()
-
-    assert data["taxi"]["from"] == data["event"]["meeting_point"]
-    url = data["taxi"]["yandex_go_url"]
-    assert url is not None
-    assert "start-lat=55.97&start-lon=37.41" in url
-
-
-async def test_link_uses_explicit_pickup_point(
-    monkeypatch: pytest.MonkeyPatch, api_client: AsyncClient, db_session: AsyncSession, user: User
-) -> None:
-    event_id = await participant_group(
-        monkeypatch,
-        api_client,
-        db_session,
-        user,
-        pickup_point={"address": "Парковка P1", "lat": 55.9, "lon": 37.4},
-    )
-
-    data = (await get_trip(api_client, event_id)).json()
-
-    assert data["taxi"]["from"]["address"] == "Парковка P1"
-    url = data["taxi"]["yandex_go_url"]
-    assert url is not None
-    assert "start-lat=55.9&start-lon=37.4" in url
