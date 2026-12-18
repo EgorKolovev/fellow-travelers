@@ -4,12 +4,41 @@ import {
   taxiLink,
   applyForFlight,
   createEvent,
+  externalLink,
   joinByCode,
   moscowDateTime,
   openAs,
   openInviteAndReadCode,
   uniqueTitle,
 } from './helpers';
+
+test('при отказе Яндекса доступны внешний поиск и сохранение адреса', async ({ browser }) => {
+  const { page, context } = await openAs(browser, 'admin');
+  try {
+    let requests = 0;
+    await page.route('https://api-maps.yandex.ru/**', async (route) => {
+      requests++;
+      await route.fulfill({ status: 403, contentType: 'application/json', body: '{}' });
+    });
+    await createEvent(page, uniqueTitle('Без метки'), async () => {
+      expect(requests).toBe(0);
+      await page.getByRole('button', { name: 'Указать на карте' }).click();
+      await expect(page.getByRole('alert')).toContainText('карта недоступна');
+      expect(requests).toBe(1);
+      const url = await externalLink(page, 'Открыть в Яндекс Картах');
+      expect(url.origin + url.pathname).toBe('https://yandex.ru/maps/');
+      expect(url.searchParams.get('text')).toBe('Отель «Космос»');
+      await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    });
+    await page.getByRole('button', { name: /Настройки группы/ }).click();
+    await expect(page.getByLabel('Адрес', { exact: true })).toHaveValue('Отель «Космос»');
+    await expect(page.getByText('Точка указана')).toHaveCount(0);
+    expect(requests).toBe(1);
+  } finally {
+    await context.close();
+  }
+});
 
 // Подменяется только внешний SDK. Настоящий iframe, адаптер и обмен сообщениями сохраняются.
 const sdk = `

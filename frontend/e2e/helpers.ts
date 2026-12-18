@@ -198,8 +198,9 @@ export async function refreshMyTrip(page: Page): Promise<void> {
 }
 
 /** Проверяем ссылку в момент передачи из Mini App в Telegram, не открывая внешний сервис. */
-export async function taxiLink(page: Page): Promise<URL> {
+export async function externalLink(page: Page, buttonName: string): Promise<URL> {
   await page.evaluate(() => {
+    sessionStorage.removeItem('test:link');
     const proxy = (
       globalThis as unknown as {
         TelegramWebviewProxy: { postEvent: (name: string, body: string) => void };
@@ -208,12 +209,16 @@ export async function taxiLink(page: Page): Promise<URL> {
     const post = proxy.postEvent.bind(proxy);
     proxy.postEvent = (name, body) => {
       if (name === 'web_app_open_link') {
-        sessionStorage.setItem('test:taxi', JSON.parse(body).url);
+        sessionStorage.setItem('test:link', JSON.parse(body).url);
       } else post(name, body);
     };
   });
-  await page.getByRole('button', { name: 'Заказать такси' }).click();
-  const link = await page.evaluate(() => sessionStorage.getItem('test:taxi'));
+  await page.getByRole('button', { name: buttonName, exact: true }).click();
+  const link = await page.evaluate(() => sessionStorage.getItem('test:link'));
   expect(link).toBeTruthy();
   return new URL(link!);
+}
+
+export function taxiLink(page: Page) {
+  return externalLink(page, 'Заказать такси');
 }
