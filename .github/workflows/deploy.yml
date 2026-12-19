@@ -120,7 +120,7 @@ jobs:
       - name: Проверить настройку встроенной карты
         if: inputs.action != 'rollback'
         env:
-          MAPS_KEY_CONFIGURED: ${{ vars.VITE_YANDEX_MAPS_API_KEY != '' }}
+          MAPS_KEY_CONFIGURED: ${{ (secrets.VITE_YANDEX_MAPS_API_KEY || vars.VITE_YANDEX_MAPS_API_KEY) != '' }}
         run: |
           if [[ "$MAPS_KEY_CONFIGURED" == true ]]; then
             echo 'Яндекс Карты — переменная сборки задана. Доступ к SDK проверяется в браузере.' >> "$GITHUB_STEP_SUMMARY"
@@ -135,7 +135,7 @@ jobs:
         with:
           context: ./frontend
           build-args: |
-            VITE_YANDEX_MAPS_API_KEY=${{ vars.VITE_YANDEX_MAPS_API_KEY }}
+            VITE_YANDEX_MAPS_API_KEY=${{ secrets.VITE_YANDEX_MAPS_API_KEY || vars.VITE_YANDEX_MAPS_API_KEY }}
             VITE_BOT_USERNAME=${{ secrets.BOT_USERNAME }}
           push: true
           tags: cr.yandex/${{ secrets.YC_REGISTRY_ID }}/web:${{ github.sha }}

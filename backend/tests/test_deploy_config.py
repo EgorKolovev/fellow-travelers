@@ -218,6 +218,17 @@ def test_deploy_installs_its_tooling_with_hashes() -> None:
     assert all("--require-hashes" in c and "-r " in c for c in pip_installs)
 
 
+def test_maps_key_uses_actions_secret_with_variable_fallback() -> None:
+    workflow = yaml.safe_load((REPO_DIR / ".github/workflows/deploy.yml").read_text())
+    steps = workflow["jobs"]["deploy"]["steps"]
+    build = next(step for step in steps if step.get("with", {}).get("context") == "./frontend")
+    check = next(step for step in steps if "MAPS_KEY_CONFIGURED" in step.get("env", {}))
+    key = "VITE_YANDEX_MAPS_API_KEY"
+    source = f"secrets.{key} || vars.{key}"
+    assert f"{key}=${{{{ {source} }}}}" in build["with"]["build-args"].splitlines()
+    assert check["env"]["MAPS_KEY_CONFIGURED"] == f"${{{{ ({source}) != '' }}}}"
+
+
 # ---------------------------------------------------------------- nginx
 
 
