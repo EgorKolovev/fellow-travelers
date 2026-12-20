@@ -13,6 +13,8 @@ async function startMap(key, initial, notify) {
   const center = initial ? [initial.lon, initial.lat] : [60.6, 56.84];
   const map = new sdk.YMap(document.getElementById('map'), {
     location: { center, zoom: initial ? 17 : 10 },
+    // На узких экранах кнопка открытия Карт перекрывает условия использования внизу.
+    distributionPosition: 'top left',
   });
   map.addChild(new sdk.YMapDefaultSchemeLayer());
   map.addChild(new sdk.YMapDefaultFeaturesLayer());
