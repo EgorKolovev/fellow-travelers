@@ -16,7 +16,7 @@ test('при отказе Яндекса доступны внешний пои�
   const { page, context } = await openAs(browser, 'admin');
   try {
     let requests = 0;
-    await page.route('https://api-maps.yandex.ru/**', async (route) => {
+    await page.route('**/event-map-sdk', async (route) => {
       requests++;
       await route.fulfill({ status: 403, contentType: 'application/json', body: '{}' });
     });
@@ -52,6 +52,11 @@ const sdk = `
         } catch (error) {
           el.dataset.parentAccess = error.name;
         }
+        try {
+          void window.sessionStorage;
+        } catch (error) {
+          el.dataset.storageAccess = error.name;
+        }
         this.el = el;
       }
       addChild(child) {
@@ -73,9 +78,9 @@ test('метка сохраняется, а такси получает толь
   try {
     const { page } = admin;
     await page.setViewportSize({ width: 390, height: 844 });
-    const referrers: string[] = [];
-    await page.route('https://api-maps.yandex.ru/**', async (route) => {
-      referrers.push((await route.request().headerValue('referer')) ?? '');
+    const requests: Record<string, string>[] = [];
+    await page.route('**/event-map-sdk', async (route) => {
+      requests.push(await route.request().allHeaders());
       await route.fulfill({ contentType: 'application/javascript', body: sdk });
     });
     const map = page.frameLocator('iframe[title="Яндекс Карты"]').locator('#map');
@@ -83,11 +88,14 @@ test('метка сохраняется, а такси получает толь
       await page.getByRole('button', { name: 'Указать на карте' }).click();
       await expect(map).toHaveAttribute('data-center', '60.6,56.84');
       const src = await page.getByTitle('Яндекс Карты').getAttribute('src');
-      const mapOrigin = new URL(src!).origin;
-      expect(mapOrigin).not.toBe(new URL(page.url()).origin);
-      expect(referrers).toEqual([mapOrigin + '/']);
+      expect(src).toBe('/event-map.html');
+      expect(requests).toHaveLength(1);
+      expect(requests[0].referer).toBe(new URL(page.url()).origin + '/');
+      expect(requests[0]['x-maps-key']).toBeUndefined();
+      expect(requests[0].authorization).toBeUndefined();
+      expect(requests[0].cookie).toBeUndefined();
       await expect(map).toHaveAttribute('data-parent-access', 'SecurityError');
-      expect((await page.request.get(mapOrigin + '/api/v1/me')).status()).toBe(404);
+      await expect(map).toHaveAttribute('data-storage-access', 'SecurityError');
       await map.click();
       await page.getByRole('button', { name: 'Подтвердить' }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -96,6 +104,7 @@ test('метка сохраняется, а такси получает толь
     await page.getByRole('button', { name: /Настройки группы/ }).click();
     await page.getByRole('button', { name: 'Изменить на карте' }).click();
     await expect(map).toHaveAttribute('data-center', '37.64,55.82');
+    expect(requests).toHaveLength(2);
     await page.evaluate(() => {
       const bridge = globalThis as unknown as {
         Telegram: { WebView: { receiveEvent(name: string): void } };

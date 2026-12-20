@@ -79,25 +79,11 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
         run: python3 .github/scripts/check-telegram-relay.py
 
-      - id: map_config
-        name: Проверить настройку встроенной карты
-        if: inputs.action != 'rollback'
-        env:
-          MAPS_KEY_CONFIGURED: ${{ (secrets.VITE_YANDEX_MAPS_API_KEY || vars.VITE_YANDEX_MAPS_API_KEY) != '' }}
-        run: |
-          echo "configured=$MAPS_KEY_CONFIGURED" >> "$GITHUB_OUTPUT"
-          if [[ "$MAPS_KEY_CONFIGURED" == true ]]; then
-            echo 'Яндекс Карты — переменная сборки задана. Доступ к SDK проверяется в браузере.' >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo '::warning::VITE_YANDEX_MAPS_API_KEY не задана. Доступны ручной ввод адреса и внешние Карты.'
-            echo 'Яндекс Карты — сборка без встроенной карты.' >> "$GITHUB_STEP_SUMMARY"
-          fi
-
       - name: Проверить Caddyfile
-        if: inputs.action != 'rollback' && (inputs.update_infra || steps.map_config.outputs.configured == 'true')
+        if: inputs.update_infra
         run: |
           docker run --rm -v "$PWD/deploy/caddy:/etc/caddy:ro" \
-            -e SITE_ADDRESS="example.com" -e MAP_ADDRESS="example.com:8443" -e ACME_EMAIL="ci@example.com" \
+            -e SITE_ADDRESS=":80" -e ACME_EMAIL="ci@example.com" \
             -e ACME_CA="https://acme-staging-v02.api.letsencrypt.org/directory" \
             caddy:2.11.7-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
@@ -131,6 +117,18 @@ jobs:
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
 
+      - name: Проверить настройку встроенной карты
+        if: inputs.action != 'rollback'
+        env:
+          MAPS_KEY_CONFIGURED: ${{ (secrets.VITE_YANDEX_MAPS_API_KEY || vars.VITE_YANDEX_MAPS_API_KEY) != '' }}
+        run: |
+          if [[ "$MAPS_KEY_CONFIGURED" == true ]]; then
+            echo 'Яндекс Карты — переменная сборки задана. Доступ к SDK проверяется в браузере.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '::warning::VITE_YANDEX_MAPS_API_KEY не задана. Доступны ручной ввод адреса и внешние Карты.'
+            echo 'Яндекс Карты — сборка без встроенной карты.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Образ мини-приложения
         if: inputs.action != 'rollback'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
@@ -146,9 +144,8 @@ jobs:
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
 
-      - id: build_caddy
-        name: Образ Caddy
-        if: inputs.action != 'rollback' && (inputs.update_infra || steps.map_config.outputs.configured == 'true')
+      - name: Образ Caddy
+        if: inputs.update_infra && inputs.action != 'rollback'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: ./deploy/caddy
@@ -197,7 +194,7 @@ jobs:
           UPDATE_INFRA: ${{ inputs.update_infra || 'false' }}
           API_IMAGE: cr.yandex/${{ secrets.YC_REGISTRY_ID }}/api:${{ github.sha }}
           WEB_IMAGE: cr.yandex/${{ secrets.YC_REGISTRY_ID }}/web:${{ github.sha }}
-          CADDY_IMAGE: ${{ steps.build_caddy.outcome == 'success' && format('cr.yandex/{0}/caddy:{1}', secrets.YC_REGISTRY_ID, github.sha) || '' }}
+          CADDY_IMAGE: ${{ inputs.update_infra && format('cr.yandex/{0}/caddy:{1}', secrets.YC_REGISTRY_ID, github.sha) || '' }}
           BOT_USERNAME: ${{ secrets.BOT_USERNAME }}
           TELEGRAM_RELAY_URL: ${{ secrets.TELEGRAM_RELAY_URL }}
           SITE_ADDRESS: ${{ secrets.SITE_ADDRESS }}

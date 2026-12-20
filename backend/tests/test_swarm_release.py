@@ -192,38 +192,6 @@ def test_one_release_upgrades_legacy_stack_and_allows_rollback(
     controller.migrate.assert_called_once_with(current["config"])
 
 
-def test_map_listener_is_installed_once_with_the_application(
-    controller: ModuleType, legacy_release: Mock
-) -> None:
-    payload = request()
-    config = payload["config"]
-    assert isinstance(config, dict)
-    config["CADDY_IMAGE"] = "example/caddy@sha256:maps"
-    controller.release(payload)
-    first = json.loads((controller.ROOT / "current.json").read_text())
-    assert first["config"]["MAP_ADDRESS"] == "example.com:8443"
-    assert [call.args[1] for call in controller.deploy_stack.call_args_list] == [
-        "fellow-infra",
-        "fellow",
-    ]
-
-    legacy_release.reset_mock()
-    config["CADDY_IMAGE"] = "example/caddy@sha256:later"
-    config["SECRETS_RELEASE"] = "102-1"
-    path = controller.SECRETS / "102-1/api"
-    path.mkdir(parents=True)
-    (path / "database_url").write_bytes(
-        (controller.SECRETS / "101-1/api/database_url").read_bytes()
-    )
-    controller.release(payload)
-    controller.deploy_stack.assert_called_once_with(
-        controller.ROOT / "releases/102-1/app.yml", "fellow"
-    )
-    controller.stop_application.assert_not_called()
-    second = json.loads((controller.ROOT / "current.json").read_text())
-    assert second["config"]["CADDY_IMAGE"] == "example/caddy@sha256:maps"
-
-
 def test_failed_address_release_restores_schema_before_legacy_api(
     controller: ModuleType, legacy_release: Mock
 ) -> None:
@@ -378,7 +346,6 @@ def test_failed_initial_cutover_returns_control_to_coi(
     legacy[-1]["Config"] = {"Env": ["POSTGRES_PASSWORD=existing123"]}
     config = {
         "BOT_USERNAME": "test_bot",
-        "SITE_ADDRESS": ":80",
         "API_IMAGE": "example/api:v1",
         "WEB_IMAGE": "example/web:v1",
         "CADDY_IMAGE": "example/caddy:v1",

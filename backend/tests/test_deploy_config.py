@@ -1,7 +1,7 @@
 """Конфигурация запуска и поставки: ловит правки, которые молча ломают воспроизводимость и логи.
 
 Access-лог uvicorn содержит invite-коды; образы и пакеты должны ставиться с точными версиями и
-хешами; наружу через nginx не проксируется ничего, кроме `/api/`.
+хешами. Nginx проксирует только API приложения и загрузчик Яндекс Карт.
 """
 
 import re
@@ -259,11 +259,25 @@ def _proxy_locations(config: str) -> dict[str | None, list[str]]:
     return result
 
 
-def test_nginx_proxies_only_api() -> None:
-    passes = _proxy_locations(NGINX_CONF.read_text(encoding="utf-8"))
+def test_nginx_proxies_only_api_and_maps_loader() -> None:
+    # Служебные /metrics, /readyz и /healthz остаются внутри сети.
+    assert _proxy_locations(NGINX_CONF.read_text()) == {
+        "/api/": ["proxy_pass $api"],
+        "/event-map-sdk": ["proxy_pass https://api-maps.yandex.ru/v3/?apikey=$maps_key&lang=ru_RU"],
+    }
 
-    # служебные /metrics, /readyz и /healthz остаются внутри сети: наружу идёт только /api/
-    assert list(passes) == ["/api/"]
+
+def test_maps_loader_is_scoped_to_the_app_without_forwarding_credentials() -> None:
+    config = NGINX_CONF.read_text()
+    loader = config.split("location = /event-map-sdk {", 1)[1].split("\n    }", 1)[0]
+    assert 'if ($http_referer != "$forwarded_proto://$http_host/")' in loader
+    assert "proxy_pass_request_headers off;" in loader
+    assert "proxy_pass_request_body off;" in loader
+    assert "proxy_ssl_verify on;" in loader
+    assert "proxy_cache off;" in loader
+    assert 'add_header Cache-Control "no-store" always;' in loader
+    assert "proxy_hide_header Set-Cookie;" in loader
+    assert re.findall(r"proxy_set_header (\S+)", loader) == ["Content-Length", "Referer"]
 
 
 def test_proxy_location_parser_flags_other_locations() -> None:

@@ -16,7 +16,7 @@ function picker(initial: { lat: number; lon: number } | null = null) {
       window,
       new MessageEvent('message', {
         source: source ?? frame.contentWindow,
-        origin: origin ?? new URL(frame.src).origin,
+        origin: origin ?? 'null',
         data,
       }),
     );
@@ -38,6 +38,7 @@ describe('LocationPicker', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -54,6 +55,58 @@ describe('LocationPicker', () => {
     );
     await userEvent.click(screen.getByText('Отмена'));
     expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it('загружает SDK без данных сессии и передаёт в sandbox только скрипт и метку', async () => {
+    const sdk = new Blob(['/* SDK */'], { type: 'application/javascript' });
+    const load = vi.fn().mockResolvedValue({
+      ok: true,
+      headers: new Headers({ 'Content-Type': sdk.type }),
+      blob: async () => sdk,
+    });
+    vi.stubGlobal('fetch', load);
+    const initial = { lat: 56.84, lon: 60.6 };
+    picker(initial);
+    const frame = screen.getByTitle('Яндекс Карты') as HTMLIFrameElement;
+    expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
+    expect(frame).toHaveAttribute('src', '/event-map.html');
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation(() => {});
+    await act(async () => {
+      fireEvent.load(frame);
+    });
+    expect(load).toHaveBeenCalledWith(
+      '/event-map-sdk',
+      expect.objectContaining({
+        cache: 'no-store',
+        credentials: 'omit',
+        referrerPolicy: 'origin',
+        redirect: 'error',
+      }),
+    );
+    expect(post).toHaveBeenCalledWith({ type: 'init-map', sdk, initial }, '*');
+  });
+
+  it('после 502 запрашивает загрузчик ещё раз и останавливается после второго сбоя', async () => {
+    const load = vi.fn().mockResolvedValue(new Response(null, { status: 502 }));
+    vi.stubGlobal('fetch', load);
+    picker();
+    fireEvent.load(screen.getByTitle('Яндекс Карты'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('недоступна');
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('не исполняет HTML вместо SDK при ошибке маршрутизации', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }),
+        ),
+    );
+    picker();
+    fireEvent.load(screen.getByTitle('Яндекс Карты'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('недоступна');
   });
 
   it('ошибка SDK не блокирует ввод адреса', () => {
@@ -83,7 +136,6 @@ describe('LocationPicker', () => {
     send({ type: 'map-ready' });
     send({ type: 'map-select', lat: 91, lon: 30 });
     send({ type: 'map-select', lat: 55, lon: 37 }, 'https://unknown.example');
-    send({ type: 'map-select', lat: 55, lon: 30 }, 'null');
     send({ type: 'map-select', lat: 55, lon: 30 }, window.location.origin);
     send({ type: 'map-select', lat: 55, lon: 30 }, undefined, window);
     expect(screen.getByRole('button', { name: 'Подтвердить' })).toBeDisabled();

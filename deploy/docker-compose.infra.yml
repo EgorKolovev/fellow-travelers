@@ -1,4 +1,4 @@
-# Bootstrap, the first map listener rollout, or an explicit infrastructure update.
+# Deployed only during bootstrap or an explicit infrastructure update.
 version: "3.8"
 
 x-singleton: &singleton
@@ -35,7 +35,6 @@ services:
     image: "${CADDY_IMAGE}"
     environment:
       SITE_ADDRESS: "${SITE_ADDRESS}"
-      MAP_ADDRESS: "${MAP_ADDRESS}"
       ACME_EMAIL: "${ACME_EMAIL}"
       ACME_CA: "${ACME_CA}"
     ports:
@@ -45,10 +44,6 @@ services:
         mode: host
       - target: 443
         published: 443
-        protocol: tcp
-        mode: host
-      - target: 8443
-        published: 8443
         protocol: tcp
         mode: host
       - target: 443

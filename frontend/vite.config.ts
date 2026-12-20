@@ -1,48 +1,51 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
 import { defineConfig, type Plugin } from 'vite';
 
-// Как в nginx, у карты отдельный origin без доступа к API, исходникам и сессии Mini App.
+// Те же пути и ограничения, что в nginx. Сам SDK исполняется только внутри sandbox.
 const eventMap: Plugin = {
   name: 'event-map',
   configureServer(server) {
-    const app = server.httpServer;
-    if (!app || (server.config.mode !== 'e2e' && !server.config.env.VITE_YANDEX_MAPS_API_KEY))
-      return;
     const csp = readFileSync(new URL('./nginx.conf', import.meta.url), 'utf8').match(
-      /add_header Content-Security-Policy "([^"]+)"/,
+      /add_header Content-Security-Policy "(default-src 'none'; script-src [^"]+)"/,
     )?.[1];
     if (!csp) throw new Error('В nginx нет политики для карты');
-    app.once('listening', () => {
-      const address = app.address();
-      if (!address || typeof address === 'string') return;
-      const map = createServer((req, res) => {
-        const path = req.url;
-        if (path !== '/event-map.html' && path !== '/event-map.js') {
-          res.writeHead(404).end();
-          return;
-        }
-        const html = path.endsWith('.html');
-        if (html) {
-          res.setHeader(
-            'Content-Security-Policy',
-            csp.replace(
-              '$forwarded_proto://$host:*',
-              `http://localhost:${address.port} http://127.0.0.1:${address.port}`,
-            ),
-          );
-          res.setHeader('Referrer-Policy', 'origin');
-        }
-        res.setHeader('Content-Type', html ? 'text/html' : 'text/javascript');
-        res.end(readFileSync(new URL('./map' + path, import.meta.url)));
-      });
-      map.on('error', () => {
-        server.config.logger.warn(`Не удалось запустить карту на порту ${address.port + 1}`);
-      });
-      map.listen(address.port + 1, address.address);
-      app.once('close', () => map.close());
+    server.middlewares.use(async (req, res, next) => {
+      if (req.url === '/event-map.html') {
+        res.setHeader('Content-Security-Policy', csp);
+        res.setHeader('Referrer-Policy', 'origin');
+      }
+      if (req.url !== '/event-map-sdk') return next();
+      const key = server.config.env.VITE_YANDEX_MAPS_API_KEY?.trim();
+      const referer = req.headers.referer;
+      const scheme = server.config.server.https ? 'https' : 'http';
+      if (
+        req.method !== 'GET' ||
+        referer !== `${scheme}://${req.headers.host}/` ||
+        !key ||
+        server.config.mode === 'e2e' ||
+        !/^[a-zA-Z0-9_-]{1,128}$/.test(key)
+      ) {
+        res.writeHead(403).end();
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      try {
+        const response = await fetch(
+          'https://api-maps.yandex.ru/v3/?' + new URLSearchParams({ apikey: key, lang: 'ru_RU' }),
+          {
+            headers: { Referer: referer },
+            redirect: 'error',
+            signal: AbortSignal.timeout(10000),
+          },
+        );
+        const body = Buffer.from(await response.arrayBuffer());
+        res.setHeader('Content-Type', response.headers.get('content-type') ?? 'text/plain');
+        res.writeHead(response.status).end(body);
+      } catch {
+        res.writeHead(502).end();
+      }
     });
   },
 };

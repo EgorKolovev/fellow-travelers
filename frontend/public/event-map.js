@@ -1,13 +1,16 @@
 // Отдельный документ без доступа к сессии Mini App. Координаты SDK идут в порядке [lon, lat].
-async function startMap(key, initial, notify) {
+async function startMap(source, initial, notify) {
   const script = document.createElement('script');
-  script.src =
-    'https://api-maps.yandex.ru/v3/?' + new URLSearchParams({ apikey: key, lang: 'ru_RU' });
-  await new Promise((resolve, reject) => {
-    script.onload = resolve;
-    script.onerror = reject;
-    document.head.append(script);
-  });
+  script.src = URL.createObjectURL(source);
+  try {
+    await new Promise((resolve, reject) => {
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
+  } finally {
+    URL.revokeObjectURL(script.src);
+  }
   const sdk = window.ymaps3;
   await sdk.ready;
   const center = initial ? [initial.lon, initial.lat] : [60.6, 56.84];
@@ -47,16 +50,14 @@ function init(event) {
   if (
     window.parent === window ||
     event.source !== window.parent ||
-    event.origin === 'null' ||
-    event.origin === window.location.origin ||
-    event.data?.type !== 'init-map'
+    window.origin !== 'null' ||
+    event.origin !== window.location.origin ||
+    event.data?.type !== 'init-map' ||
+    !(event.data.sdk instanceof Blob)
   )
     return;
-  const parentUrl = new URL(event.origin);
-  if (parentUrl.protocol !== location.protocol || parentUrl.hostname !== location.hostname) return;
-  if (parentUrl.protocol === 'https:' && parentUrl.port) return;
   window.removeEventListener('message', init);
   const notify = (message) => window.parent.postMessage(message, event.origin);
-  startMap(event.data.key, event.data.initial, notify).catch(() => notify({ type: 'map-error' }));
+  startMap(event.data.sdk, event.data.initial, notify).catch(() => notify({ type: 'map-error' }));
 }
 window.addEventListener('message', init);

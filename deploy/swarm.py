@@ -565,13 +565,6 @@ def release(request):
     seed_assets(config["WEB_IMAGE"])
     render(directory / "docker-compose.prod.yml", directory / "app.yml", config)
 
-    # One-time Caddy update for the isolated Maps page. Remember it in the
-    # release config so later application releases keep the pinned proxy.
-    install_map = bool(supplied.get("CADDY_IMAGE") and not config.get("MAP_ADDRESS"))
-    if not current or request.get("update_infra") or install_map:
-        site = config["SITE_ADDRESS"]
-        config["MAP_ADDRESS"] = "http://:8443" if site == ":80" else site + ":8443"
-
     cutover = False
     infrastructure_changed = False
     manifest = {
@@ -618,7 +611,7 @@ def release(request):
             run("docker", "stop", "--time", "65", *LEGACY, timeout=180)
             deploy_stack(directory / "infra.yml", INFRA)
             wait_services([INFRA + "_db"], timeout=180)
-        elif request.get("update_infra") or install_map:
+        elif request.get("update_infra"):
             # Keep the original DB/backup secrets path. Routine secret releases must
             # never restart PostgreSQL or implicitly rotate an initialized DB password.
             config["CADDY_IMAGE"] = pin_image(config["CADDY_IMAGE"])

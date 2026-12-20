@@ -11,12 +11,3 @@
 		format console
 	}
 }
-
-# Тот же домен и сертификат. Страница карты работает с отдельным origin.
-{$MAP_ADDRESS:http://:8443} {
-	route {
-		@map path /event-map.html /event-map.js
-		reverse_proxy @map web:8443
-		respond 404
-	}
-}

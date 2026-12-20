@@ -13,18 +13,32 @@ interface Props {
   onCancel: () => void;
 }
 
+async function loadMapSdk(signal: AbortSignal): Promise<Blob> {
+  const request = () =>
+    fetch('/event-map-sdk', {
+      credentials: 'omit',
+      referrerPolicy: 'origin',
+      redirect: 'error',
+      cache: 'no-store',
+      signal,
+    });
+  // Один повтор при кратковременном сбое шлюза. Для отказа в ключе повтора нет.
+  let response = await request();
+  if ([502, 503, 504].includes(response.status)) response = await request();
+  if (!response.ok || !response.headers.get('content-type')?.includes('javascript')) {
+    throw new Error('SDK карты недоступен');
+  }
+  return response.blob();
+}
+
 export function LocationPicker({ address, initial, onConfirm, onCancel }: Props) {
-  const key = import.meta.env.VITE_YANDEX_MAPS_API_KEY?.trim();
-  // Отдельный origin сохраняет HTTP Referer для проверки ключа и изолирует сессию Telegram.
-  const mapUrl = new URL('/event-map.html', window.location.origin);
-  mapUrl.port = import.meta.env.DEV ? String(Number(window.location.port) + 1) : '8443';
-  const mapOrigin = mapUrl.origin;
+  const enabled = Boolean(import.meta.env.VITE_YANDEX_MAPS_API_KEY);
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  const startPoint = useRef(initial);
   const [selected, setSelected] = useState(initial);
-  const [status, setStatus] = useState(
-    key && mapOrigin !== window.location.origin ? 'loading' : 'unavailable',
-  );
+  const [status, setStatus] = useState(enabled ? 'loading' : 'unavailable');
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const element = dialog.current!;
@@ -33,11 +47,15 @@ export function LocationPicker({ address, initial, onConfirm, onCancel }: Props)
   }, []);
 
   useEffect(() => {
-    if (!key) return;
-    const timeout = window.setTimeout(() => setStatus('unavailable'), 15000);
+    if (!enabled) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+      controller.abort();
+      setStatus('unavailable');
+    }, 15000);
     function receive(event: MessageEvent) {
       const source = frame.current?.contentWindow;
-      if (!source || event.source !== source || event.origin !== mapOrigin) return;
+      if (!source || event.source !== source || event.origin !== 'null') return;
       if (event.data?.type === 'map-ready') {
         window.clearTimeout(timeout);
         setStatus('ready');
@@ -50,11 +68,26 @@ export function LocationPicker({ address, initial, onConfirm, onCancel }: Props)
       }
     }
     window.addEventListener('message', receive);
+    if (loaded) {
+      // В sandbox Chromium не отправляет Referer. Запрашиваем SDK без cookie и данных Telegram.
+      const source = frame.current?.contentWindow;
+      loadMapSdk(controller.signal)
+        .then((sdk) => {
+          // У sandbox нет адресуемого origin. Передаём данные только текущему iframe.
+          if (!controller.signal.aborted && source && source === frame.current?.contentWindow) {
+            source.postMessage({ type: 'init-map', sdk, initial: startPoint.current }, '*');
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setStatus('unavailable');
+        });
+    }
     return () => {
+      controller.abort();
       window.clearTimeout(timeout);
       window.removeEventListener('message', receive);
     };
-  }, [key, mapOrigin]);
+  }, [enabled, loaded]);
 
   return createPortal(
     <dialog
@@ -90,15 +123,10 @@ export function LocationPicker({ address, initial, onConfirm, onCancel }: Props)
           <iframe
             ref={frame}
             title="Яндекс Карты"
-            sandbox="allow-scripts allow-same-origin"
+            sandbox="allow-scripts"
             referrerPolicy="no-referrer"
-            src={mapUrl.href}
-            onLoad={() =>
-              frame.current?.contentWindow?.postMessage(
-                { type: 'init-map', key, initial },
-                mapOrigin,
-              )
-            }
+            src="/event-map.html"
+            onLoad={() => setLoaded(true)}
             onError={() => setStatus('unavailable')}
           />
         </>
