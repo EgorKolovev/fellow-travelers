@@ -1,9 +1,5 @@
 // Отдельный документ без доступа к сессии Mini App. Координаты SDK идут в порядке [lon, lat].
-function notify(message) {
-  window.parent.postMessage(message, window.location.origin);
-}
-
-async function startMap(key, initial) {
+async function startMap(key, initial, notify) {
   const script = document.createElement('script');
   script.src =
     'https://api-maps.yandex.ru/v3/?' + new URLSearchParams({ apikey: key, lang: 'ru_RU' });
@@ -49,11 +45,16 @@ function init(event) {
   if (
     window.parent === window ||
     event.source !== window.parent ||
-    event.origin !== window.location.origin ||
+    event.origin === 'null' ||
+    event.origin === window.location.origin ||
     event.data?.type !== 'init-map'
   )
     return;
+  const parentUrl = new URL(event.origin);
+  if (parentUrl.protocol !== location.protocol || parentUrl.hostname !== location.hostname) return;
+  if (parentUrl.protocol === 'https:' && parentUrl.port) return;
   window.removeEventListener('message', init);
-  startMap(event.data.key, event.data.initial).catch(() => notify({ type: 'map-error' }));
+  const notify = (message) => window.parent.postMessage(message, event.origin);
+  startMap(event.data.key, event.data.initial, notify).catch(() => notify({ type: 'map-error' }));
 }
 window.addEventListener('message', init);

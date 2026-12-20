@@ -47,6 +47,11 @@ const sdk = `
     YMap: class {
       constructor(el, {location}) {
         el.dataset.center = location.center.join(',');
+        try {
+          void window.parent.document;
+        } catch (error) {
+          el.dataset.parentAccess = error.name;
+        }
         this.el = el;
       }
       addChild(child) {
@@ -68,13 +73,21 @@ test('метка сохраняется, а такси получает толь
   try {
     const { page } = admin;
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.route('https://api-maps.yandex.ru/**', (route) =>
-      route.fulfill({ contentType: 'application/javascript', body: sdk }),
-    );
+    const referrers: string[] = [];
+    await page.route('https://api-maps.yandex.ru/**', async (route) => {
+      referrers.push((await route.request().headerValue('referer')) ?? '');
+      await route.fulfill({ contentType: 'application/javascript', body: sdk });
+    });
     const map = page.frameLocator('iframe[title="Яндекс Карты"]').locator('#map');
     await createEvent(page, title, async () => {
       await page.getByRole('button', { name: 'Указать на карте' }).click();
       await expect(map).toHaveAttribute('data-center', '60.6,56.84');
+      const src = await page.getByTitle('Яндекс Карты').getAttribute('src');
+      const mapOrigin = new URL(src!).origin;
+      expect(mapOrigin).not.toBe(new URL(page.url()).origin);
+      expect(referrers).toEqual([mapOrigin + '/']);
+      await expect(map).toHaveAttribute('data-parent-access', 'SecurityError');
+      expect((await page.request.get(mapOrigin + '/api/v1/me')).status()).toBe(404);
       await map.click();
       await page.getByRole('button', { name: 'Подтвердить' }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);

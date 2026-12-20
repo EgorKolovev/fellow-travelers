@@ -15,10 +15,16 @@ interface Props {
 
 export function LocationPicker({ address, initial, onConfirm, onCancel }: Props) {
   const key = import.meta.env.VITE_YANDEX_MAPS_API_KEY?.trim();
+  // Отдельный origin сохраняет HTTP Referer для проверки ключа и изолирует сессию Telegram.
+  const mapUrl = new URL('/event-map.html', window.location.origin);
+  mapUrl.port = import.meta.env.DEV ? String(Number(window.location.port) + 1) : '8443';
+  const mapOrigin = mapUrl.origin;
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [selected, setSelected] = useState(initial);
-  const [status, setStatus] = useState(key ? 'loading' : 'unavailable');
+  const [status, setStatus] = useState(
+    key && mapOrigin !== window.location.origin ? 'loading' : 'unavailable',
+  );
 
   useEffect(() => {
     const element = dialog.current!;
@@ -30,9 +36,8 @@ export function LocationPicker({ address, initial, onConfirm, onCancel }: Props)
     if (!key) return;
     const timeout = window.setTimeout(() => setStatus('unavailable'), 15000);
     function receive(event: MessageEvent) {
-      // Окно sandbox без allow-same-origin имеет непрозрачный origin.
       const source = frame.current?.contentWindow;
-      if (!source || event.source !== source || event.origin !== 'null') return;
+      if (!source || event.source !== source || event.origin !== mapOrigin) return;
       if (event.data?.type === 'map-ready') {
         window.clearTimeout(timeout);
         setStatus('ready');
@@ -49,7 +54,7 @@ export function LocationPicker({ address, initial, onConfirm, onCancel }: Props)
       window.clearTimeout(timeout);
       window.removeEventListener('message', receive);
     };
-  }, [key]);
+  }, [key, mapOrigin]);
 
   return createPortal(
     <dialog
@@ -65,7 +70,10 @@ export function LocationPicker({ address, initial, onConfirm, onCancel }: Props)
       <p className={styles.address}>{address}</p>
       {status === 'unavailable' ? (
         <>
-          <p role="alert">Встроенная карта недоступна. Адрес можно сохранить без метки.</p>
+          <p role="alert">
+            Встроенная карта недоступна.{' '}
+            {initial ? 'Метка сохранена.' : 'Адрес можно сохранить без метки.'}
+          </p>
           <Button onClick={() => openExternal(yandexMapsUrl({ address, ...initial }))}>
             Открыть в Яндекс Картах
           </Button>
@@ -82,11 +90,14 @@ export function LocationPicker({ address, initial, onConfirm, onCancel }: Props)
           <iframe
             ref={frame}
             title="Яндекс Карты"
-            sandbox="allow-scripts"
+            sandbox="allow-scripts allow-same-origin"
             referrerPolicy="no-referrer"
-            src="/event-map.html"
+            src={mapUrl.href}
             onLoad={() =>
-              frame.current?.contentWindow?.postMessage({ type: 'init-map', key, initial }, '*')
+              frame.current?.contentWindow?.postMessage(
+                { type: 'init-map', key, initial },
+                mapOrigin,
+              )
             }
             onError={() => setStatus('unavailable')}
           />

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocationPicker } from './LocationPicker';
@@ -10,9 +10,16 @@ function picker(initial: { lat: number; lon: number } | null = null) {
   render(
     <LocationPicker address={address} initial={initial} onConfirm={confirm} onCancel={cancel} />,
   );
-  function send(data: unknown, origin = 'null') {
-    const source = (screen.getByTitle('Яндекс Карты') as HTMLIFrameElement).contentWindow;
-    fireEvent(window, new MessageEvent('message', { source, origin, data }));
+  function send(data: unknown, origin?: string, source?: Window) {
+    const frame = screen.getByTitle('Яндекс Карты') as HTMLIFrameElement;
+    fireEvent(
+      window,
+      new MessageEvent('message', {
+        source: source ?? frame.contentWindow,
+        origin: origin ?? new URL(frame.src).origin,
+        data,
+      }),
+    );
   }
   return { confirm, cancel, send };
 }
@@ -29,6 +36,7 @@ describe('LocationPicker', () => {
     };
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
@@ -55,19 +63,29 @@ describe('LocationPicker', () => {
     expect(screen.queryByText('Подтвердить')).not.toBeInTheDocument();
   });
 
+  it('при зависании карты сохраняет старую точку и открывает её во внешних Картах', () => {
+    vi.useFakeTimers();
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { confirm, cancel } = picker({ lat: 56.84, lon: 60.6 });
+    expect(screen.getByRole('button', { name: 'Подтвердить' })).toBeDisabled();
+    act(() => vi.advanceTimersByTime(15000));
+    expect(screen.queryByTitle('Яндекс Карты')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Метка сохранена');
+    fireEvent.click(screen.getByText('Открыть в Яндекс Картах'));
+    expect(new URL(String(open.mock.calls[0]?.[0])).searchParams.get('pt')).toBe('60.6,56.84');
+    fireEvent.click(screen.getByText('Отмена'));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   it('передаёт только подтверждённые координаты своего iframe', async () => {
     const { send, confirm } = picker();
     send({ type: 'map-ready' });
     send({ type: 'map-select', lat: 91, lon: 30 });
     send({ type: 'map-select', lat: 55, lon: 37 }, 'https://unknown.example');
-    fireEvent(
-      window,
-      new MessageEvent('message', {
-        origin: 'null',
-        source: window,
-        data: { type: 'map-select', lat: 55, lon: 30 },
-      }),
-    );
+    send({ type: 'map-select', lat: 55, lon: 30 }, 'null');
+    send({ type: 'map-select', lat: 55, lon: 30 }, window.location.origin);
+    send({ type: 'map-select', lat: 55, lon: 30 }, undefined, window);
     expect(screen.getByRole('button', { name: 'Подтвердить' })).toBeDisabled();
     send({ type: 'map-select', lat: 55, lon: 30 });
     send({ type: 'map-select', lat: 57, lon: 60 });
