@@ -28,8 +28,10 @@ export function Join() {
   }
 
   return (
-    <Screen onBack={back}>
+    <Screen>
       <ScreenHeader
+        eyebrow="Мои группы"
+        onBack={back}
         title="Вступить в группу"
         subtitle="Введите код из приглашения — 6 букв и цифр"
       />

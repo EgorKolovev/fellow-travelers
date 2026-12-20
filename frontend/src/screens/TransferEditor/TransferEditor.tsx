@@ -102,7 +102,7 @@ export function TransferEditor() {
 
   if (event.isPending || (isAdmin && (participants.isPending || transfers.isPending))) {
     return (
-      <Screen onBack={back}>
+      <Screen>
         <div className={styles.content} aria-busy="true">
           <Skeleton height={80} />
           <Skeleton height={96} count={3} />
@@ -117,15 +117,15 @@ export function TransferEditor() {
       else if (participants.error) void participants.refetch();
       else void transfers.refetch();
     };
-    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} onBack={back} />;
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} />;
   }
   const loadedEvent = event.data;
   if (!loadedEvent) return null;
-  if (!loadedEvent.is_admin) return <NotAdminScreen eventId={eventId} onBack={back} />;
+  if (!loadedEvent.is_admin) return <NotAdminScreen eventId={eventId} />;
 
   if (transfer && transfer.status === 'departed') {
     return (
-      <Screen center onBack={back}>
+      <Screen center>
         <EmptyState title="Трансфер уже уехал" text="Состав уехавшего трансфера не меняется" />
         <Button onClick={() => replace(detailsPath)}>К трансферу</Button>
       </Screen>
@@ -133,7 +133,7 @@ export function TransferEditor() {
   }
   if (!isNew && !transfer) {
     return (
-      <Screen center onBack={back}>
+      <Screen center>
         <EmptyState
           title="Трансфер не найден"
           text="Возможно, его расформировали — посмотрите актуальный список"
@@ -199,11 +199,13 @@ export function TransferEditor() {
   }
 
   const mutationError = isNew ? create.error : save.error;
+  const backLabel = isNew ? 'Управление группой' : number ? `Трансфер ${number}` : 'Трансфер';
 
   return (
-    <Screen onBack={back}>
+    <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow={backLabel}
+        onBack={back}
         title={isNew ? 'Новый трансфер' : `Трансфер ${number ?? ''}`}
         subtitle="От двух заявок: до 3 пассажиров и 2 мест багажа"
       />

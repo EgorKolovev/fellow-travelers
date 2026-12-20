@@ -139,7 +139,7 @@ describe('AdminHistory', () => {
     api.fetchAdminHistory.mockResolvedValue({ items: [], next_before_seq: null });
     renderHistory();
     expect(await screen.findByText('Пока без изменений')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Управление группой' }));
     expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/admin`);
   });
 

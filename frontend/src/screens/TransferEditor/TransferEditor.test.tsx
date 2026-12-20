@@ -98,10 +98,10 @@ describe('TransferEditor', () => {
     );
   });
 
-  it('«Назад» возвращает к списку трансферов', async () => {
+  it('«Управление группой» возвращает к списку трансферов', async () => {
     renderEditor();
     await screen.findByRole('heading', { name: 'Новый трансфер' });
-    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Управление группой' }));
     expect(screen.getByTestId('location')).toHaveTextContent(
       `/events/${EVENT_ID}/admin?tab=transfers`,
     );

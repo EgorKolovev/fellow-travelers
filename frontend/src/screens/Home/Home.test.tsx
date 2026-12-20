@@ -128,16 +128,16 @@ describe('Home', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(new RegExp(`^/events/${both.id}$`));
   });
 
-  it('открыт первым — ссылки «Назад» нет; с историей — возвращает на предыдущую', async () => {
+  it('нет ссылки назад и других надписей сверху — в том числе после смены вкладки', async () => {
     fetchMyEvents.mockResolvedValue([participant]);
-    const first = renderHome();
+    renderHome();
     await screen.findByRole('button', { name: /Слёт в Геленджике/ });
-    expect(screen.queryByRole('button', { name: 'Назад' })).not.toBeInTheDocument();
-    first.unmount();
+    expect(screen.queryByRole('button', { name: /Назад/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Мои группы' })).not.toBeInTheDocument();
 
-    renderRoute('/', <Home />, '/', ['/join']);
-    await userEvent.click(await screen.findByRole('button', { name: 'Назад' }));
-    expect(screen.getByTestId('location')).toHaveTextContent('/join');
+    await userEvent.click(screen.getByRole('tab', { name: 'Управляю' }));
+    expect(screen.queryByRole('button', { name: /Назад/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Мои группы' })).not.toBeInTheDocument();
   });
 
   it('пустой список и «Ввести код приглашения» → /join', async () => {

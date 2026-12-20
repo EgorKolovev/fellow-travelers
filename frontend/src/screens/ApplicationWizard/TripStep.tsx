@@ -61,6 +61,8 @@ interface Props {
   onOpen: (view: TripView) => void;
   onPick: (trip: Trip) => void;
   onBack: () => void;
+  /** Имя экрана, на который ведёт ссылка «назад». */
+  backLabel: string;
   /** Сообщение над списком (например, выбранный рейс больше недоступен). */
   notice?: string | null;
 }
@@ -99,10 +101,17 @@ interface SearchFormProps {
   onQueryChange: (query: ProviderQuery) => void;
   onSubmit: () => void;
   onBack: () => void;
+  backLabel: string;
 }
 
 /** Форма поиска у поставщика: вид транспорта, две точки маршрута, дата и необязательный номер. */
-function ProviderSearchForm({ query, onQueryChange, onSubmit, onBack }: SearchFormProps) {
+function ProviderSearchForm({
+  query,
+  onQueryChange,
+  onSubmit,
+  onBack,
+  backLabel,
+}: SearchFormProps) {
   const kind = locationKindForMode(query.mode);
   const ready = query.departure !== null && query.arrival !== null && query.date !== '';
 
@@ -113,11 +122,13 @@ function ProviderSearchForm({ query, onQueryChange, onSubmit, onBack }: SearchFo
   }
 
   return (
-    <Screen onBack={onBack}>
+    <Screen>
       <WizardHeader
         step={STEP}
         title="Найдите рейс"
         subtitle="Выберите маршрут и дату — покажем расписание поставщика"
+        backLabel={backLabel}
+        onBack={onBack}
       />
       <Form onSubmit={() => ready && onSubmit()}>
         <fieldset className={styles.mode}>
@@ -190,6 +201,7 @@ interface ResultsProps {
   query: ProviderQuery;
   onPick: (trip: Trip) => void;
   onBack: () => void;
+  backLabel: string;
 }
 
 function searchErrorText(error: unknown): string {
@@ -204,7 +216,7 @@ function saveErrorText(error: unknown): string | null {
 }
 
 /** Результаты поиска у поставщика: выбор сохраняет рейс в группу и продолжает мастер. */
-function ProviderResults({ eventId, query, onPick, onBack }: ResultsProps) {
+function ProviderResults({ eventId, query, onPick, onBack, backLabel }: ResultsProps) {
   const ready = query.departure !== null && query.arrival !== null && query.date !== '';
   const params = {
     mode: query.mode,
@@ -234,8 +246,14 @@ function ProviderResults({ eventId, query, onPick, onBack }: ResultsProps) {
 
   if (search.isFetching) {
     return (
-      <Screen onBack={onBack}>
-        <WizardHeader step={STEP} title="Ищем рейс" subtitle="Проверяем расписание у поставщика" />
+      <Screen>
+        <WizardHeader
+          step={STEP}
+          title="Ищем рейс"
+          subtitle="Проверяем расписание у поставщика"
+          backLabel={backLabel}
+          onBack={onBack}
+        />
         <div className={styles.content} aria-busy="true">
           <Skeleton count={2} />
         </div>
@@ -245,11 +263,13 @@ function ProviderResults({ eventId, query, onPick, onBack }: ResultsProps) {
 
   if (search.error) {
     return (
-      <Screen onBack={onBack}>
+      <Screen>
         <WizardHeader
           step={STEP}
           title="Не удалось найти рейсы"
           subtitle="Проверьте маршрут и дату"
+          backLabel={backLabel}
+          onBack={onBack}
         />
         <div className={styles.content}>
           <p className={styles.notice} role="alert">
@@ -264,11 +284,13 @@ function ProviderResults({ eventId, query, onPick, onBack }: ResultsProps) {
   const first = found?.[0];
   if (!first) {
     return (
-      <Screen onBack={onBack}>
+      <Screen>
         <WizardHeader
           step={STEP}
           title="Мы не нашли рейсы"
           subtitle="Проверьте маршрут и дату. Если рейса нет в списке — напишите организатору"
+          backLabel={backLabel}
+          onBack={onBack}
         />
       </Screen>
     );
@@ -282,8 +304,8 @@ function ProviderResults({ eventId, query, onPick, onBack }: ResultsProps) {
 
   if (found.length === 1) {
     return (
-      <Screen onBack={onBack}>
-        <WizardHeader step={STEP} title="Это ваш рейс?" />
+      <Screen>
+        <WizardHeader step={STEP} title="Это ваш рейс?" backLabel={backLabel} onBack={onBack} />
         <div className={styles.content} aria-busy={save.isPending || undefined}>
           {saveNotice}
           <TripInfo trip={first} />
@@ -302,11 +324,13 @@ function ProviderResults({ eventId, query, onPick, onBack }: ResultsProps) {
 
   const route = `${query.departure?.city ?? ''} → ${query.arrival?.city ?? ''}`;
   return (
-    <Screen onBack={onBack}>
+    <Screen>
       <WizardHeader
         step={STEP}
         title="Выберите рейс"
         subtitle={`${modeLabel(query.mode)} · ${route}`}
+        backLabel={backLabel}
+        onBack={onBack}
       />
       <div className={styles.content} aria-busy={save.isPending || undefined}>
         {saveNotice}
@@ -334,14 +358,15 @@ export function TripStep({
   onOpen,
   onPick,
   onBack,
+  backLabel,
   notice,
 }: Props) {
   const { data: trips, error, isPending, isFetching, refetch } = useTrips(eventId);
 
   if (isPending) {
     return (
-      <Screen onBack={onBack}>
-        <WizardHeader step={STEP} title={FROM_TITLE} />
+      <Screen>
+        <WizardHeader step={STEP} title={FROM_TITLE} backLabel={backLabel} onBack={onBack} />
         <div className={styles.content} aria-busy="true">
           <Skeleton count={4} />
         </div>
@@ -349,14 +374,7 @@ export function TripStep({
     );
   }
   if (error) {
-    return (
-      <EventErrorScreen
-        error={error}
-        eventId={eventId}
-        onRetry={() => void refetch()}
-        onBack={onBack}
-      />
-    );
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={() => void refetch()} />;
   }
 
   const noticeLine = notice && (
@@ -374,8 +392,14 @@ export function TripStep({
           ? `Выберите город, из которого едете в ${arrivals[0]}`
           : 'Выберите город, из которого едете';
       return (
-        <Screen onBack={onBack}>
-          <WizardHeader step={STEP} title={FROM_TITLE} subtitle={subtitle} />
+        <Screen>
+          <WizardHeader
+            step={STEP}
+            title={FROM_TITLE}
+            subtitle={subtitle}
+            backLabel={backLabel}
+            onBack={onBack}
+          />
           <div className={styles.content}>
             {noticeLine}
             <ul className={styles.list}>
@@ -410,11 +434,13 @@ export function TripStep({
     case 'city': {
       const fromCity = tripsFromCity(trips, view.city);
       return (
-        <Screen onBack={onBack}>
+        <Screen>
           <WizardHeader
             step={STEP}
             title="Выберите рейс"
             subtitle={routeSubtitle(view.city, fromCity)}
+            backLabel={backLabel}
+            onBack={onBack}
           />
           <div className={styles.content}>
             {fromCity.length > 0 ? (
@@ -434,10 +460,19 @@ export function TripStep({
           onQueryChange={onQueryChange}
           onSubmit={() => onOpen({ name: 'results' })}
           onBack={onBack}
+          backLabel={backLabel}
         />
       );
 
     case 'results':
-      return <ProviderResults eventId={eventId} query={query} onPick={onPick} onBack={onBack} />;
+      return (
+        <ProviderResults
+          eventId={eventId}
+          query={query}
+          onPick={onPick}
+          onBack={onBack}
+          backLabel={backLabel}
+        />
+      );
   }
 }

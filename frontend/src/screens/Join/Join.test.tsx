@@ -44,9 +44,9 @@ describe('Join', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/invite/K7Q2ZP');
   });
 
-  it('«Назад» возвращает на предыдущую страницу', async () => {
+  it('«Мои группы» в шапке возвращает на предыдущую страницу', async () => {
     renderJoin();
-    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Мои группы' }));
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 

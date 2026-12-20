@@ -62,8 +62,8 @@ export function Trips() {
 
   if (event.isPending || (isAdmin && board.isPending)) {
     return (
-      <Screen onBack={back}>
-        <ScreenHeader eyebrow="Администратор" title="Рейсы и табло" />
+      <Screen>
+        <ScreenHeader eyebrow="Управление группой" onBack={back} title="Рейсы и табло" />
         <div className={styles.content} aria-busy="true">
           <Skeleton height={54} />
           <Skeleton height={160} count={2} />
@@ -74,19 +74,20 @@ export function Trips() {
   const error = event.error ?? board.error;
   if (error) {
     const retry = () => void (event.error ? event.refetch() : board.refetch());
-    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} onBack={back} />;
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} />;
   }
   const loadedEvent = event.data;
   if (!loadedEvent) return null;
-  if (!loadedEvent.is_admin) return <NotAdminScreen eventId={eventId} onBack={back} />;
+  if (!loadedEvent.is_admin) return <NotAdminScreen eventId={eventId} />;
 
   const add = () => void navigate(`${base}/new`);
   const refresh = () => void board.refetch();
 
   return (
-    <Screen onBack={back}>
+    <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow="Управление группой"
+        onBack={back}
         title="Рейсы и табло"
         subtitle="Расписание, статусы и количество людей"
       />

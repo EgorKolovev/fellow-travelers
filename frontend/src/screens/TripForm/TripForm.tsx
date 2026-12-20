@@ -62,7 +62,7 @@ export function TripForm() {
 
   if (event.isPending || (tripId && trips.isPending)) {
     return (
-      <Screen onBack={back}>
+      <Screen>
         <div aria-busy="true">
           <Skeleton height={80} />
           <Skeleton height={54} count={5} />
@@ -73,15 +73,16 @@ export function TripForm() {
   const error = event.error ?? (tripId ? trips.error : null);
   if (error) {
     const retry = () => void (event.error ? event.refetch() : trips.refetch());
-    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} onBack={back} />;
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} />;
   }
-  if (!event.data?.is_admin) return <NotAdminScreen eventId={eventId} onBack={back} />;
+  if (!event.data?.is_admin) return <NotAdminScreen eventId={eventId} />;
 
   if (!tripId) return <TripEditor eventId={eventId} onDone={back} />;
   const trip = trips.data?.find((t) => t.id === tripId);
   if (!trip) {
     return (
-      <Screen center onBack={back}>
+      <Screen>
+        <ScreenHeader eyebrow="Рейсы и табло" onBack={back} title="Рейсы и табло" />
         <EmptyState title="Рейс не найден" text="Возможно, его уже удалили" />
       </Screen>
     );
@@ -177,9 +178,10 @@ function TripEditor({ eventId, trip, onDone }: EditorProps) {
   const pointKind = locationKindForMode(values.mode);
 
   return (
-    <Screen onBack={onDone}>
+    <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow="Рейсы и табло"
+        onBack={onDone}
         title={trip ? `Рейс ${formatTripNumber(trip.number, trip.mode)}` : 'Новый рейс'}
         subtitle={`Время — местное, по часовому поясу ${pointWordGenitive(pointKind)}`}
       />

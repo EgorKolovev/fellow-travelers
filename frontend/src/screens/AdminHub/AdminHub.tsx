@@ -48,7 +48,7 @@ export function AdminHub() {
 
   if (isPending) {
     return (
-      <Screen onBack={back}>
+      <Screen>
         <div className={styles.content} aria-busy="true">
           <Skeleton height={80} />
           <Skeleton count={3} />
@@ -57,16 +57,9 @@ export function AdminHub() {
     );
   }
   if (error) {
-    return (
-      <EventErrorScreen
-        error={error}
-        eventId={eventId}
-        onRetry={() => void refetch()}
-        onBack={back}
-      />
-    );
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={() => void refetch()} />;
   }
-  if (!event.is_admin) return <NotAdminScreen eventId={eventId} onBack={back} />;
+  if (!event.is_admin) return <NotAdminScreen eventId={eventId} />;
   if (join.error && isUnauthorized(join.error)) return <OpenInTelegramScreen />;
 
   const tripsCount = trips.data?.length;
@@ -82,9 +75,10 @@ export function AdminHub() {
   }
 
   return (
-    <Screen onBack={back}>
+    <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow="Мои группы"
+        onBack={back}
         title={event.title}
         subtitle={formatDateRange(event.starts_on, event.ends_on)}
       />

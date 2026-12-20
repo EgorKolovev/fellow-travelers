@@ -28,7 +28,7 @@ import styles from './MyTrip.module.css';
 import { arrivalActionsAvailable, tripTitle } from './phase';
 import { FellowsSection, MarksSection, MeetSection, TaxiSection } from './sections';
 
-const EYEBROW = 'Ваша поездка';
+const BACK_LABEL = 'Мои группы';
 
 type Confirm = 'goSolo' | 'cancel' | 'departed' | 'undoDeparted';
 
@@ -105,8 +105,8 @@ export function MyTrip() {
 
   if (isPending) {
     return (
-      <Screen onBack={back}>
-        <ScreenHeader eyebrow={EYEBROW} title="Загружаем поездку" />
+      <Screen>
+        <ScreenHeader eyebrow={BACK_LABEL} onBack={back} title="Загружаем поездку" />
         <div className={styles.content} aria-busy="true">
           <Skeleton height={160} />
           <Skeleton count={2} />
@@ -115,14 +115,7 @@ export function MyTrip() {
     );
   }
   if (error) {
-    return (
-      <EventErrorScreen
-        error={error}
-        eventId={eventId}
-        onRetry={() => void refetch()}
-        onBack={back}
-      />
-    );
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={() => void refetch()} />;
   }
   if (join.error && isUnauthorized(join.error)) return <OpenInTelegramScreen />;
 
@@ -165,8 +158,13 @@ export function MyTrip() {
   // Админ без участия: предлагаем вступить по своему приглашению.
   if (!loadedEvent.is_participant) {
     return (
-      <Screen onBack={back}>
-        <ScreenHeader eyebrow={EYEBROW} title={loadedEvent.title} subtitle={dates} />
+      <Screen>
+        <ScreenHeader
+          eyebrow={BACK_LABEL}
+          onBack={back}
+          title={loadedEvent.title}
+          subtitle={dates}
+        />
         <div className={styles.content}>
           {adminLink}
           <section className={styles.card}>
@@ -191,8 +189,13 @@ export function MyTrip() {
 
   if (!app) {
     return (
-      <Screen onBack={back}>
-        <ScreenHeader eyebrow={EYEBROW} title={loadedEvent.title} subtitle={dates} />
+      <Screen>
+        <ScreenHeader
+          eyebrow={BACK_LABEL}
+          onBack={back}
+          title={loadedEvent.title}
+          subtitle={dates}
+        />
         <div className={styles.content}>
           {adminLink}
           <section className={styles.card}>
@@ -219,8 +222,13 @@ export function MyTrip() {
   }
 
   return (
-    <Screen onBack={back}>
-      <ScreenHeader eyebrow={EYEBROW} title={tripTitle(myTrip, now)} subtitle={loadedEvent.title} />
+    <Screen>
+      <ScreenHeader
+        eyebrow={BACK_LABEL}
+        onBack={back}
+        title={tripTitle(myTrip, now)}
+        subtitle={loadedEvent.title}
+      />
       <div className={styles.content}>
         {adminLink}
         <TripInfo trip={app.trip} baggageCount={app.baggage_count} />

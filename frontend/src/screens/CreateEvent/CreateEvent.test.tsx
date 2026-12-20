@@ -37,7 +37,7 @@ describe('CreateEvent', () => {
 
   it('шапка и проверка обязательных полей до отправки', async () => {
     renderCreate();
-    expect(screen.getByText('Новая группа')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Мои группы' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Создать группу' })).toBeInTheDocument();
     for (const section of [
       'Основное',
@@ -74,9 +74,9 @@ describe('CreateEvent', () => {
     expect(router.state.historyAction).toBe('REPLACE');
   });
 
-  it('«Назад» возвращает на предыдущую страницу', async () => {
+  it('«Мои группы» в шапке возвращает на предыдущую страницу', async () => {
     renderCreate();
-    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Мои группы' }));
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 

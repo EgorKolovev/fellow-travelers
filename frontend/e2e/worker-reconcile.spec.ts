@@ -45,7 +45,7 @@ test('worker пересчитывает тройку после задержки
       await addFlight(admin.page, earlyFlight);
       await addFlight(admin.page, lateFlight);
       code = await openInviteAndReadCode(admin.page);
-      await admin.page.getByRole('button', { name: 'Назад', exact: true }).click();
+      await admin.page.getByRole('button', { name: 'Управление группой', exact: true }).click();
       await expect(admin.page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     });
 
@@ -92,7 +92,7 @@ test('worker пересчитывает тройку после задержки
     });
 
     await test.step('Worker исключает Ивана из тройки', async () => {
-      await admin.page.getByRole('button', { name: 'Назад', exact: true }).click();
+      await admin.page.getByRole('button', { name: 'Управление группой', exact: true }).click();
       await admin.page.getByRole('button', { name: /Моя поездка/ }).click();
 
       const refreshButton = admin.page.getByRole('button', {

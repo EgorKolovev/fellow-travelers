@@ -121,7 +121,7 @@ describe('MyTrip', () => {
     it('до вылета: отсчёт, рейс с багажом, как найтись; без отметок', async () => {
       renderMyTrip(makeMyTrip());
       expect(await title('До вылета 2 дня')).toBeInTheDocument();
-      expect(screen.getByText('Ваша поездка')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Мои группы' })).toBeInTheDocument();
       expect(screen.getByText('Слёт в Геленджике')).toBeInTheDocument();
       expect(screen.getByText('22 августа · 2 чемодана')).toBeInTheDocument();
       expect(screen.getByText('Ждём у стойки информации')).toBeInTheDocument();
@@ -159,10 +159,10 @@ describe('MyTrip', () => {
     });
   });
 
-  it('«Назад» возвращает на предыдущую страницу', async () => {
+  it('«Мои группы» в шапке возвращает на предыдущую страницу', async () => {
     renderMyTrip(makeMyTrip());
     await title('До вылета 2 дня');
-    await click('Назад');
+    await click('Мои группы');
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 

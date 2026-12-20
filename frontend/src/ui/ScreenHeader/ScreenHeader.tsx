@@ -6,17 +6,35 @@ interface Props {
   subtitle?: string;
   /** Номер шага и общее число шагов; без них прогресс не показывается. */
   step?: { current: number; total: number };
-  /** Подзаголовок над заголовком без прогресса («Ваша поездка», «Администратор»). */
+  /** Надпись над заголовком: с onBack — ссылка на экран возврата. */
   eyebrow?: string;
+  /** Обработчик «назад»: надпись eyebrow становится ссылкой «‹ …». */
+  onBack?: () => void;
 }
 
-export function ScreenHeader({ title, subtitle, step, eyebrow }: Props) {
+export function ScreenHeader({ title, subtitle, step, eyebrow, onBack }: Props) {
   const label = step ? `Шаг ${step.current} из ${step.total}` : eyebrow;
+  const back =
+    onBack && eyebrow ? (
+      <button type="button" className={styles.eyebrowButton} onClick={onBack}>
+        <span aria-hidden="true">‹ </span>
+        {eyebrow}
+      </button>
+    ) : null;
   return (
     <header className={styles.header}>
-      {step && <ProgressBar total={step.total} current={step.current} />}
+      {step && (
+        <div className={styles.top}>
+          {back}
+          <ProgressBar total={step.total} current={step.current} />
+        </div>
+      )}
       <div className={styles.text}>
-        {label && <p className={styles.step}>{label}</p>}
+        {step ? (
+          <p className={styles.step}>{label}</p>
+        ) : (
+          (back ?? (eyebrow && <p className={styles.step}>{eyebrow}</p>))
+        )}
         <h1 className={styles.title}>{title}</h1>
         {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
       </div>

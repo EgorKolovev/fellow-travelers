@@ -28,7 +28,7 @@ export function AdminInvite() {
 
   if (event.isPending || (event.data?.is_admin && invite.isPending)) {
     return (
-      <Screen onBack={back}>
+      <Screen>
         <div aria-busy="true" className={styles.loading}>
           <Skeleton height={80} />
           <Skeleton height={120} />
@@ -39,12 +39,12 @@ export function AdminInvite() {
   const error = event.error ?? invite.error;
   if (error) {
     const retry = () => void (event.error ? event.refetch() : invite.refetch());
-    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} onBack={back} />;
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} />;
   }
   const group = event.data;
   // Без ошибки и загрузки данные группы есть; без кода — значит, не админ.
   if (!group?.is_admin || !invite.data) {
-    return <NotAdminScreen eventId={eventId} onBack={back} />;
+    return <NotAdminScreen eventId={eventId} />;
   }
 
   const { code, link } = invite.data;
@@ -55,9 +55,10 @@ export function AdminInvite() {
   }
 
   return (
-    <Screen onBack={back}>
+    <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow="Управление группой"
+        onBack={back}
         title="Приглашение"
         subtitle="Отправьте ссылку участникам или продиктуйте код"
       />

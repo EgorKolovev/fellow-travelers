@@ -17,8 +17,6 @@ import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { ErrorScreen, OpenInTelegramScreen } from '../ErrorScreen/ErrorScreen';
 import styles from './Invite.module.css';
 
-const EYEBROW = 'Приглашение';
-
 const HINT =
   'После вступления заполните заявку: рейс, багаж и сколько готовы ждать. ' +
   'Мы подберём попутчиков до места встречи.';
@@ -35,6 +33,7 @@ export function Invite() {
   const replace = useReplace();
   const first = useIsFirstEntry();
   const back = useBack('/');
+  const backLabel = first ? 'Мои группы' : 'Вступить в группу';
   // Неверный формат кода — «не нашли» сразу, без запроса.
   const validCode = isInviteCode(code);
   const {
@@ -70,7 +69,7 @@ export function Invite() {
   // Успешное вступление и переход в группу проверяем раньше ошибок — до перехода держим загрузку.
   if ((validCode && isPending) || join.isSuccess || alreadyMember) {
     return (
-      <Screen onBack={back}>
+      <Screen>
         <div aria-busy="true" className={styles.loading}>
           <Skeleton height={80} />
           <Skeleton height={88} />
@@ -88,7 +87,7 @@ export function Invite() {
   if (fatal && isUnauthorized(fatal)) return <OpenInTelegramScreen />;
   if (!validCode || (fatal && isNotFound(fatal))) {
     return (
-      <Screen center onBack={back}>
+      <Screen center>
         <EmptyState title="Мы не нашли группу" text="Проверьте код приглашения" />
         <div className={styles.footer}>
           <Button arrow={<Icon icon={ArrowRight} />} onClick={onOtherCode}>
@@ -98,20 +97,20 @@ export function Invite() {
       </Screen>
     );
   }
-  if (error)
-    return <ErrorScreen text={error.message} onRetry={() => void refetch()} onBack={back} />;
+  if (error) return <ErrorScreen text={error.message} onRetry={() => void refetch()} />;
   if (!preview) return null; // недостижимо: без ошибки и загрузки данные есть
 
   const header = (
     <ScreenHeader
-      eyebrow={EYEBROW}
+      eyebrow={backLabel}
+      onBack={back}
       title={preview.title}
       subtitle={formatDateRange(preview.starts_on, preview.ends_on)}
     />
   );
   if (!preview.join_open || isApiErrorCode(join.error, 'JOIN_CLOSED')) {
     return (
-      <Screen onBack={back}>
+      <Screen>
         {header}
         <div className={styles.content}>
           <EmptyState
@@ -129,7 +128,7 @@ export function Invite() {
   }
 
   return (
-    <Screen onBack={back}>
+    <Screen>
       {header}
       <div className={styles.content}>
         <p className={styles.card}>{HINT}</p>

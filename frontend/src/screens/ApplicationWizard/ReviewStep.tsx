@@ -42,6 +42,7 @@ interface Props {
   pending: boolean;
   error: SubmitError | null;
   onBack: () => void;
+  backLabel: string;
 }
 
 function companionRow(
@@ -89,6 +90,7 @@ export function ReviewStep({
   pending,
   error,
   onBack,
+  backLabel,
 }: Props) {
   const companion = companionRow(input, trip.mode);
   const baggage = capitalize(formatBaggage(input.baggage_count));
@@ -110,7 +112,7 @@ export function ReviewStep({
   );
 
   return (
-    <Screen onBack={onBack}>
+    <Screen>
       <WizardHeader
         step={5}
         title="Всё верно?"
@@ -119,6 +121,8 @@ export function ReviewStep({
             ? 'Проверим, подходят ли новые данные попутчикам. Если нет — найдём других'
             : 'Проверьте данные'
         }
+        backLabel={backLabel}
+        onBack={onBack}
       />
       <ul className={styles.options} aria-busy={pending || undefined}>
         <li>

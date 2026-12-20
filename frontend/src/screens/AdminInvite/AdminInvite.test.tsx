@@ -83,9 +83,9 @@ describe('AdminInvite', () => {
     ).toBeInTheDocument();
   });
 
-  it('«Назад» возвращает в управление группой', async () => {
+  it('«Управление группой» в шапке возвращает в хаб', async () => {
     renderInvite();
-    await userEvent.click(await screen.findByRole('button', { name: 'Назад' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Управление группой' }));
     expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/admin`);
   });
 

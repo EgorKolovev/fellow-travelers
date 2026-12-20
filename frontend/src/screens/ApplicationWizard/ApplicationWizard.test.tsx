@@ -208,7 +208,7 @@ describe('ApplicationWizard', () => {
     expect(screen.getByText('Выберите город, из которого едете в Геленджик')).toBeInTheDocument();
     const options = screen.getAllByRole('button').map((b) => b.textContent);
     expect(options).toEqual([
-      '‹ Назад',
+      '‹ Ваши данные',
       expect.stringContaining('Найти рейс или поезд по маршруту'),
       expect.stringContaining('Екатеринбург'),
       expect.stringContaining('Москва'),
@@ -459,7 +459,7 @@ describe('ApplicationWizard', () => {
       await click('Найти');
 
       expect(await heading('Мы не нашли рейсы')).toBeInTheDocument();
-      await click('Назад');
+      await click('Найдите рейс');
       expect(await heading('Найдите рейс')).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: /Аэропорт вылета: Москва · SVO/ }),
@@ -480,7 +480,7 @@ describe('ApplicationWizard', () => {
 
       expect(await heading('Не удалось найти рейсы')).toBeInTheDocument();
       expect(screen.getByRole('alert')).toHaveTextContent(/Сервис поиска рейсов недоступен/);
-      await click('Назад');
+      await click('Найдите рейс');
       expect(await heading('Найдите рейс')).toBeInTheDocument();
     });
 
@@ -530,8 +530,8 @@ describe('ApplicationWizard', () => {
     expect(screen.getByRole('status')).toHaveTextContent('2');
     expect(screen.getByRole('button', { name: 'Больше' })).toBeDisabled();
 
-    // «Назад» — на выбор багажа, затем снова в счётчик.
-    await click(/Назад/);
+    // Ссылка на предыдущий экран — на выбор багажа, затем снова в счётчик.
+    await click('Багаж');
     await click(/Лечу с багажом/);
     await click('Больше');
     await click(/Далее/);
@@ -709,13 +709,13 @@ describe('ApplicationWizard', () => {
     expect(await screen.findByTestId('location')).toHaveTextContent(GROUP);
   });
 
-  it('ссылка «Назад» в шапке возвращает на шаг назад и выходит из мастера', async () => {
+  it('ссылка в шапке с именем предыдущего экрана возвращает на шаг назад и выходит', async () => {
     renderWizard();
     await profileNext();
     await heading('Откуда едете?');
-    await click('Назад');
+    await click('Ваши данные');
     expect(await heading('Ваши данные')).toBeInTheDocument();
-    await click('Назад');
+    await click('Моя поездка');
     expect(await screen.findByTestId('location')).toHaveTextContent(GROUP);
   });
 

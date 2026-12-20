@@ -26,7 +26,7 @@ const HEADER = {
 export function Profile() {
   const navigate = useNavigate();
   const back = useBack('/');
-  return <ProfileForm onNext={() => void navigate('/')} onBack={back} />;
+  return <ProfileForm onNext={() => void navigate('/')} onBack={back} backLabel="Мои группы" />;
 }
 
 interface Props {
@@ -35,10 +35,12 @@ interface Props {
   notice?: string | null;
   /** Обработчик «назад» (в мастере — шаг назад, на экране профиля — к группам). */
   onBack?: () => void;
+  /** Имя экрана, на который ведёт ссылка «назад». */
+  backLabel?: string;
 }
 
 /** Шаг 1 «Ваши данные»: профиль из /me; без телефона — отправка в бота; «Далее» — только с телефоном. */
-export function ProfileForm({ onNext, notice, onBack }: Props) {
+export function ProfileForm({ onNext, notice, onBack, backLabel }: Props) {
   const {
     data: me,
     error,
@@ -52,8 +54,8 @@ export function ProfileForm({ onNext, notice, onBack }: Props) {
 
   if (isPending) {
     return (
-      <Screen onBack={onBack}>
-        <ScreenHeader {...HEADER} />
+      <Screen>
+        <ScreenHeader {...HEADER} eyebrow={backLabel} onBack={onBack} />
         <div className={styles.form} aria-busy="true">
           <Avatar loading />
           <FieldSkeleton label="Имя" />
@@ -71,12 +73,12 @@ export function ProfileForm({ onNext, notice, onBack }: Props) {
 
   if (error) {
     if (isUnauthorized(error)) return <OpenInTelegramScreen />;
-    return <ErrorScreen text={error.message} onRetry={() => void refetch()} onBack={onBack} />;
+    return <ErrorScreen text={error.message} onRetry={() => void refetch()} />;
   }
 
   return (
-    <Screen onBack={onBack}>
-      <ScreenHeader {...HEADER} />
+    <Screen>
+      <ScreenHeader {...HEADER} eyebrow={backLabel} onBack={onBack} />
       <div className={styles.form}>
         <Avatar src={me.photo_url ?? getInitDataPhotoUrl()} />
         <Field label="Имя" value={formatName(me.first_name, me.last_name)} />

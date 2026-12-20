@@ -26,8 +26,8 @@ export function AdminHistory() {
 
   if (event.isPending || (isAdmin && history.isPending)) {
     return (
-      <Screen onBack={back}>
-        <ScreenHeader eyebrow="Администратор" title="История изменений" />
+      <Screen>
+        <ScreenHeader eyebrow="Управление группой" onBack={back} title="История изменений" />
         <div className={styles.content} aria-busy="true">
           <Skeleton height={88} count={4} />
         </div>
@@ -37,17 +37,18 @@ export function AdminHistory() {
   const error = event.error ?? (history.error && !history.data ? history.error : null);
   if (error) {
     const retry = () => void (event.error ? event.refetch() : history.refetch());
-    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} onBack={back} />;
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} />;
   }
   const loadedEvent = event.data;
   if (!loadedEvent) return null;
-  if (!loadedEvent.is_admin) return <NotAdminScreen eventId={eventId} onBack={back} />;
+  if (!loadedEvent.is_admin) return <NotAdminScreen eventId={eventId} />;
 
   const entries = history.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <Screen onBack={back}>
+    <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow="Управление группой"
+        onBack={back}
         title="История изменений"
         subtitle={loadedEvent.title}
       />

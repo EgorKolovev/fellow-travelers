@@ -26,7 +26,7 @@ export function EventSettings() {
 
   if (isPending) {
     return (
-      <Screen onBack={back}>
+      <Screen>
         <div aria-busy="true">
           <Skeleton height={80} />
           <Skeleton height={54} count={6} />
@@ -35,16 +35,9 @@ export function EventSettings() {
     );
   }
   if (error) {
-    return (
-      <EventErrorScreen
-        error={error}
-        eventId={eventId}
-        onRetry={() => void refetch()}
-        onBack={back}
-      />
-    );
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={() => void refetch()} />;
   }
-  if (!event.is_admin) return <NotAdminScreen eventId={eventId} onBack={back} />;
+  if (!event.is_admin) return <NotAdminScreen eventId={eventId} />;
   if ([save.error, toggle.error].some((e) => e && isUnauthorized(e))) {
     return <OpenInTelegramScreen />;
   }
@@ -69,8 +62,13 @@ export function EventSettings() {
   }
 
   return (
-    <Screen onBack={back}>
-      <ScreenHeader eyebrow="Администратор" title="Настройки группы" subtitle={event.title} />
+    <Screen>
+      <ScreenHeader
+        eyebrow="Управление группой"
+        onBack={back}
+        title="Настройки группы"
+        subtitle={event.title}
+      />
       <EventForm
         initial={eventToForm(event)}
         submitLabel="Сохранить"

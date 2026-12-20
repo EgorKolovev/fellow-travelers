@@ -94,10 +94,10 @@ describe('TripForm', () => {
     expect(await screen.findByTestId('location')).toHaveTextContent(new RegExp(`^${LIST}$`));
   });
 
-  it('«Назад» возвращает к рейсам группы', async () => {
+  it('«Рейсы и табло» в шапке возвращает к рейсам группы', async () => {
     renderForm(`${LIST}/new`);
     await screen.findByRole('heading', { name: 'Новый рейс' });
-    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Рейсы и табло' }));
     expect(screen.getByTestId('location')).toHaveTextContent(new RegExp(`^${LIST}$`));
   });
 

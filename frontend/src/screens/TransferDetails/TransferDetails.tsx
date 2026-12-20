@@ -127,7 +127,7 @@ export function TransferDetails() {
 
   if (event.isPending || (isAdmin && transfers.isPending)) {
     return (
-      <Screen onBack={back}>
+      <Screen>
         <div className={styles.content} aria-busy="true">
           <Skeleton height={80} />
           <Skeleton height={68} count={3} />
@@ -141,18 +141,16 @@ export function TransferDetails() {
         error={event.error}
         eventId={eventId}
         onRetry={() => void event.refetch()}
-        onBack={back}
       />
     );
   }
-  if (!event.data.is_admin) return <NotAdminScreen eventId={eventId} onBack={back} />;
+  if (!event.data.is_admin) return <NotAdminScreen eventId={eventId} />;
   if (transfers.error) {
     return (
       <EventErrorScreen
         error={transfers.error}
         eventId={eventId}
         onRetry={() => void transfers.refetch()}
-        onBack={back}
       />
     );
   }
@@ -181,8 +179,12 @@ export function TransferDetails() {
   }
 
   return (
-    <Screen onBack={back}>
-      <ScreenHeader eyebrow="Администратор" title={number ? `Трансфер ${number}` : 'Трансфер'} />
+    <Screen>
+      <ScreenHeader
+        eyebrow="Управление группой"
+        onBack={back}
+        title={number ? `Трансфер ${number}` : 'Трансфер'}
+      />
       {transfer ? (
         <TransferBody
           event={event.data}

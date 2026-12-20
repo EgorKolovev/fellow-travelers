@@ -16,9 +16,10 @@ export function CreateEvent() {
   if (create.error && isUnauthorized(create.error)) return <OpenInTelegramScreen />;
 
   return (
-    <Screen onBack={back}>
+    <Screen>
       <ScreenHeader
-        eyebrow="Новая группа"
+        eyebrow="Мои группы"
+        onBack={back}
         title="Создать группу"
         subtitle="Вы станете организатором. Участники присоединятся по приглашению"
       />
