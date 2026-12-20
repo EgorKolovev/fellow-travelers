@@ -4,6 +4,7 @@ import { isApiErrorCode } from '../../api/errors';
 import { useMyApplication, useUpsertApplication } from '../../api/hooks';
 import type { Application, Trip } from '../../api/types';
 import { SHARE_CONTACT_IN_BOT_TEXT } from '../../lib/botText';
+import { tripWords, type TripMode } from '../../lib/trip';
 import { useBackNavigation } from '../../lib/useBack';
 import { useBackButton } from '../../lib/useBackButton';
 import { Screen } from '../../ui/Screen/Screen';
@@ -76,6 +77,31 @@ function advance(stack: View[], next: View): View[] {
   return review >= 0 ? stack.slice(0, review + 1) : [...stack, next];
 }
 
+/** Заголовок экрана, на который вернёт ссылка «назад» в мастере. */
+function viewTitle(view: View, mode: TripMode | undefined): string {
+  switch (view.name) {
+    case 'profile':
+      return 'Ваши данные';
+    case 'cities':
+      return 'Откуда едете?';
+    case 'city':
+      return 'Выберите рейс';
+    case 'search':
+      return 'Найдите рейс';
+    case 'results':
+      return 'Выберите рейс';
+    case 'companion':
+      return mode ? `${tripWords(mode).secondPersonPlural} с кем-то?` : 'Попутчики';
+    case 'baggage':
+    case 'baggageCount':
+      return 'Багаж';
+    case 'wait':
+      return 'Сколько готовы ждать попутчиков?';
+    case 'review':
+      return 'Всё верно?';
+  }
+}
+
 /** Мастер заявки `/events/:id/apply` (`?step=review` — сразу сводка для существующей заявки). */
 export function ApplicationWizard() {
   const eventId = useParams().id ?? '';
@@ -121,7 +147,7 @@ export function ApplicationWizard() {
     }
     return (
       <Screen>
-        <WizardHeader step={1} title="Ваши данные" />
+        <WizardHeader step={1} title="Ваши данные" backLabel="Моя поездка" onBack={back} />
         <div className={styles.content} aria-busy="true">
           <Skeleton count={3} />
         </div>
@@ -131,6 +157,8 @@ export function ApplicationWizard() {
 
   const { stack, draft, query, notice } = state;
   const view = stack[stack.length - 1] ?? { name: 'profile' };
+  const previous = stack.length > 1 ? stack[stack.length - 2] : undefined;
+  const backLabel = previous ? viewTitle(previous, draft.trip?.mode) : 'Моя поездка';
 
   function update(patch: Partial<WizardState>) {
     setSubmitError(null);
@@ -183,6 +211,8 @@ export function ApplicationWizard() {
         <ProfileForm
           notice={notice}
           onNext={() => update({ stack: advance(stack, { name: 'cities' }) })}
+          onBack={back}
+          backLabel={backLabel}
         />
       );
 
@@ -199,6 +229,7 @@ export function ApplicationWizard() {
           onOpen={open}
           onPick={pickTrip}
           onBack={back}
+          backLabel={backLabel}
           notice={notice}
         />
       );
@@ -209,6 +240,8 @@ export function ApplicationWizard() {
         <CompanionStep
           mode={draft.trip.mode}
           onChoose={(choice) => proceed(applyCompanionChoice(draft, choice), { name: 'baggage' })}
+          onBack={back}
+          backLabel={backLabel}
         />
       );
 
@@ -219,6 +252,8 @@ export function ApplicationWizard() {
           mode={draft.trip.mode}
           onHandLuggage={() => proceed({ ...draft, baggageCount: 0 }, { name: 'wait' })}
           onWithBaggage={() => open({ name: 'baggageCount' })}
+          onBack={back}
+          backLabel={backLabel}
         />
       );
 
@@ -233,6 +268,7 @@ export function ApplicationWizard() {
             proceed({ ...draft, baggageCount: count, seek: false }, { name: 'wait' })
           }
           onBack={back}
+          backLabel={backLabel}
         />
       );
 
@@ -243,6 +279,8 @@ export function ApplicationWizard() {
           value={draft.maxWait}
           mode={draft.trip.mode}
           onChoose={(minutes) => proceed({ ...draft, maxWait: minutes }, { name: 'review' })}
+          onBack={back}
+          backLabel={backLabel}
         />
       );
 
@@ -259,6 +297,8 @@ export function ApplicationWizard() {
           onSubmit={submit}
           pending={upsert.isPending}
           error={submitError}
+          onBack={back}
+          backLabel={backLabel}
         />
       );
     }

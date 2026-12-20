@@ -21,7 +21,6 @@ import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { SectionHeader } from '../../ui/SectionHeader/SectionHeader';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import { transferNumbers } from '../AdminHub/admin';
 import styles from './TransferEditor.module.css';
 
@@ -200,14 +199,15 @@ export function TransferEditor() {
   }
 
   const mutationError = isNew ? create.error : save.error;
+  const backLabel = isNew ? 'Управление группой' : number ? `Трансфер ${number}` : 'Трансфер';
 
   return (
     <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow={backLabel}
+        onBack={back}
         title={isNew ? 'Новый трансфер' : `Трансфер ${number ?? ''}`}
         subtitle="От двух заявок: до 3 пассажиров и 2 мест багажа"
-        onEyebrowClick={back}
       />
       <div className={styles.content}>
         <section className={styles.summary} aria-live="polite">
@@ -311,11 +311,7 @@ export function TransferEditor() {
             Расформировать трансфер
           </Button>
         )}
-        <Button variant="secondary" onClick={back} disabled={pending}>
-          {isNew ? 'Отмена' : 'Назад к трансферу'}
-        </Button>
       </div>
-      <AdminBackButton onClick={() => replace(`/events/${eventId}/admin`)} />
     </Screen>
   );
 }

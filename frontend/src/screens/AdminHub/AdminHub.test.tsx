@@ -64,7 +64,7 @@ describe('AdminHub', () => {
     renderHub();
 
     expect(await screen.findByRole('heading', { name: 'Слёт в Геленджике' })).toBeInTheDocument();
-    expect(screen.getByText('Администратор')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Мои группы' })).toBeInTheDocument();
     expect(
       await screen.findByText(/2 рейса · Расписание, статусы и количество людей/),
     ).toBeInTheDocument();
@@ -86,6 +86,13 @@ describe('AdminHub', () => {
     renderHub();
     await userEvent.click(await screen.findByRole('button', { name: new RegExp(title) }));
     expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}${path}`);
+  });
+
+  it('«Мои группы» в шапке возвращает на предыдущую страницу', async () => {
+    api.fetchEvent.mockResolvedValue(makeEvent());
+    renderHub();
+    await userEvent.click(await screen.findByRole('button', { name: 'Мои группы' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 
   it('вступление закрыто — карточка', async () => {

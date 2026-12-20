@@ -128,6 +128,18 @@ describe('Home', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(new RegExp(`^/events/${both.id}$`));
   });
 
+  it('нет ссылки назад и других надписей сверху — в том числе после смены вкладки', async () => {
+    fetchMyEvents.mockResolvedValue([participant]);
+    renderHome();
+    await screen.findByRole('button', { name: /Слёт в Геленджике/ });
+    expect(screen.queryByRole('button', { name: /Назад/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Мои группы' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Управляю' }));
+    expect(screen.queryByRole('button', { name: /Назад/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Мои группы' })).not.toBeInTheDocument();
+  });
+
   it('пустой список и «Ввести код приглашения» → /join', async () => {
     fetchMyEvents.mockResolvedValue([]);
     renderHome();

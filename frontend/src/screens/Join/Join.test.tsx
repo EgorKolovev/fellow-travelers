@@ -44,6 +44,12 @@ describe('Join', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/invite/K7Q2ZP');
   });
 
+  it('«Мои группы» в шапке возвращает на предыдущую страницу', async () => {
+    renderJoin();
+    await userEvent.click(screen.getByRole('button', { name: 'Мои группы' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
   it('Enter в поле отправляет форму', async () => {
     renderJoin();
     await userEvent.type(screen.getByLabelText('Код приглашения'), 'K7Q2ZP{Enter}');

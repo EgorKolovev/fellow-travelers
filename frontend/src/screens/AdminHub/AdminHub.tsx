@@ -77,10 +77,10 @@ export function AdminHub() {
   return (
     <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow="Мои группы"
+        onBack={back}
         title={event.title}
         subtitle={formatDateRange(event.starts_on, event.ends_on)}
-        onEyebrowClick={back}
       />
       <div className={styles.content}>
         {!event.join_open && (

@@ -11,7 +11,6 @@ import { SectionHeader } from '../../ui/SectionHeader/SectionHeader';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
 import { OpenInTelegramScreen } from '../ErrorScreen/ErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import { EventForm } from '../EventForm/EventForm.tsx';
 import { eventToForm, formToUpdate } from '../EventForm/eventForm';
 import styles from './EventSettings.module.css';
@@ -65,10 +64,10 @@ export function EventSettings() {
   return (
     <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow="Управление группой"
+        onBack={back}
         title="Настройки группы"
         subtitle={event.title}
-        onEyebrowClick={back}
       />
       <EventForm
         initial={eventToForm(event)}
@@ -114,7 +113,6 @@ export function EventSettings() {
           </p>
         )}
       </section>
-      <AdminBackButton onClick={back} />
     </Screen>
   );
 }

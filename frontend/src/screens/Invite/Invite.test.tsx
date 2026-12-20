@@ -66,7 +66,7 @@ function renderInvite(history: string[] = []) {
 /** Ждёт загрузки превью (в скелетоне «Вступить» тоже есть, но disabled) и жмёт «Вступить». */
 async function clickJoin() {
   await screen.findByRole('heading', { name: preview.title });
-  await userEvent.click(screen.getByRole('button', { name: /Вступить/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Вступить' }));
 }
 
 describe('Invite', () => {
@@ -82,11 +82,19 @@ describe('Invite', () => {
     renderInvite();
 
     expect(await screen.findByRole('heading', { name: 'Слёт в Геленджике' })).toBeInTheDocument();
-    expect(screen.getByText('Приглашение')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Мои группы' })).toBeInTheDocument();
     expect(screen.getByText('22–24 августа 2026')).toBeInTheDocument();
     expect(screen.getByText(/После вступления заполните заявку/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Вступить/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Вступить' })).toBeEnabled();
     expect(fetchInvitePreview).toHaveBeenCalledWith('K7Q2ZP');
+  });
+
+  it('«Вступить в группу» в шапке возвращает к вводу кода', async () => {
+    fetchInvitePreview.mockResolvedValue(preview);
+    renderInvite(['/', '/join']);
+    await screen.findByRole('heading', { name: preview.title });
+    await userEvent.click(screen.getByRole('button', { name: 'Вступить в группу' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/join');
   });
 
   it('успешное вступление → группа с заменой записи', async () => {
@@ -96,7 +104,7 @@ describe('Invite', () => {
     const { router } = renderInvite(['/']);
 
     await clickJoin();
-    expect(screen.getByRole('button', { name: /Вступить/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Вступить' })).toBeDisabled();
     expect(joinByInvite).toHaveBeenCalledWith('K7Q2ZP');
 
     resolveJoin(event);
@@ -151,8 +159,9 @@ describe('Invite', () => {
 
     expect(await screen.findByText('Вступление закрыто')).toBeInTheDocument();
     expect(screen.getByText('Организатор закрыл вступление в эту группу')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Вступить/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Мои группы' }));
+    expect(screen.queryByRole('button', { name: 'Вступить' })).not.toBeInTheDocument();
+    const buttons = screen.getAllByRole('button', { name: 'Мои группы' });
+    await userEvent.click(buttons[buttons.length - 1]!);
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 
@@ -165,7 +174,7 @@ describe('Invite', () => {
 
     await clickJoin();
     expect(await screen.findByText('Вступление закрыто')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Вступить/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Вступить' })).not.toBeInTheDocument();
   });
 
   it('прочая ошибка вступления → message под кнопкой, можно повторить', async () => {
@@ -175,7 +184,7 @@ describe('Invite', () => {
 
     await clickJoin();
     expect(await screen.findByRole('alert')).toHaveTextContent('Сервер недоступен');
-    expect(screen.getByRole('button', { name: /Вступить/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Вступить' })).toBeEnabled();
   });
 
   it('PHONE_REQUIRED → текст про бота и «Перейти в бота» с start param; вступление не повторяется', async () => {

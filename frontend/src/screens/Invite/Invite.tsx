@@ -17,8 +17,6 @@ import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { ErrorScreen, OpenInTelegramScreen } from '../ErrorScreen/ErrorScreen';
 import styles from './Invite.module.css';
 
-const EYEBROW = 'Приглашение';
-
 const HINT =
   'После вступления заполните заявку: рейс, багаж и сколько готовы ждать. ' +
   'Мы подберём попутчиков до места встречи.';
@@ -34,7 +32,8 @@ export function Invite() {
   const navigate = useNavigate();
   const replace = useReplace();
   const first = useIsFirstEntry();
-  useBack('/');
+  const back = useBack('/');
+  const backLabel = first ? 'Мои группы' : 'Вступить в группу';
   // Неверный формат кода — «не нашли» сразу, без запроса.
   const validCode = isInviteCode(code);
   const {
@@ -103,7 +102,8 @@ export function Invite() {
 
   const header = (
     <ScreenHeader
-      eyebrow={EYEBROW}
+      eyebrow={backLabel}
+      onBack={back}
       title={preview.title}
       subtitle={formatDateRange(preview.starts_on, preview.ends_on)}
     />

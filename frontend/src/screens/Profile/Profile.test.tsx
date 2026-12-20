@@ -56,6 +56,7 @@ describe('Profile', () => {
     expect(screen.getByRole('button', { name: /Далее/ })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Перейти в бота' })).not.toBeInTheDocument();
     expect(screen.getByText('Шаг 1 из 5')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Мои группы' })).toBeInTheDocument();
   });
 
   it('без телефона: «Далее» disabled, есть пояснение про бота и «Перейти в бота»', async () => {

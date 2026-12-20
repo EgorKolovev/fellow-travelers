@@ -10,7 +10,6 @@ import { Screen } from '../../ui/Screen/Screen';
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import styles from './AdminInvite.module.css';
 
 /** Текст для «Поделиться». */
@@ -44,7 +43,9 @@ export function AdminInvite() {
   }
   const group = event.data;
   // Без ошибки и загрузки данные группы есть; без кода — значит, не админ.
-  if (!group?.is_admin || !invite.data) return <NotAdminScreen eventId={eventId} />;
+  if (!group?.is_admin || !invite.data) {
+    return <NotAdminScreen eventId={eventId} />;
+  }
 
   const { code, link } = invite.data;
 
@@ -56,10 +57,10 @@ export function AdminInvite() {
   return (
     <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow="Управление группой"
+        onBack={back}
         title="Приглашение"
         subtitle="Отправьте ссылку участникам или продиктуйте код"
-        onEyebrowClick={back}
       />
       <div className={styles.content}>
         {!group.join_open && (
@@ -92,7 +93,6 @@ export function AdminInvite() {
           {status?.text}
         </p>
       </div>
-      <AdminBackButton onClick={back} />
     </Screen>
   );
 }
