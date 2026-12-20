@@ -98,6 +98,15 @@ describe('TransferEditor', () => {
     );
   });
 
+  it('«Назад» возвращает к списку трансферов', async () => {
+    renderEditor();
+    await screen.findByRole('heading', { name: 'Новый трансфер' });
+    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      `/events/${EVENT_ID}/admin?tab=transfers`,
+    );
+  });
+
   it('не даёт превысить вместимость машины', async () => {
     const heavy = { ...A, passengers: 2 as const, baggage_count: 2 };
     api.fetchAdminParticipants.mockResolvedValue({

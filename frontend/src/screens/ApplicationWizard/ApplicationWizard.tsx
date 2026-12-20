@@ -116,11 +116,12 @@ export function ApplicationWizard() {
           error={application.error}
           eventId={eventId}
           onRetry={() => void application.refetch()}
+          onBack={back}
         />
       );
     }
     return (
-      <Screen>
+      <Screen onBack={back}>
         <WizardHeader step={1} title="Ваши данные" />
         <div className={styles.content} aria-busy="true">
           <Skeleton count={3} />
@@ -183,6 +184,7 @@ export function ApplicationWizard() {
         <ProfileForm
           notice={notice}
           onNext={() => update({ stack: advance(stack, { name: 'cities' }) })}
+          onBack={back}
         />
       );
 
@@ -209,6 +211,7 @@ export function ApplicationWizard() {
         <CompanionStep
           mode={draft.trip.mode}
           onChoose={(choice) => proceed(applyCompanionChoice(draft, choice), { name: 'baggage' })}
+          onBack={back}
         />
       );
 
@@ -219,6 +222,7 @@ export function ApplicationWizard() {
           mode={draft.trip.mode}
           onHandLuggage={() => proceed({ ...draft, baggageCount: 0 }, { name: 'wait' })}
           onWithBaggage={() => open({ name: 'baggageCount' })}
+          onBack={back}
         />
       );
 
@@ -243,6 +247,7 @@ export function ApplicationWizard() {
           value={draft.maxWait}
           mode={draft.trip.mode}
           onChoose={(minutes) => proceed({ ...draft, maxWait: minutes }, { name: 'review' })}
+          onBack={back}
         />
       );
 
@@ -259,6 +264,7 @@ export function ApplicationWizard() {
           onSubmit={submit}
           pending={upsert.isPending}
           error={submitError}
+          onBack={back}
         />
       );
     }

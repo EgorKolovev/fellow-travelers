@@ -1,13 +1,4 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  Backpack,
-  Luggage,
-  User,
-  Users,
-  UserX,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowRight, Backpack, Luggage, User, Users, UserX, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import type { WaitMinutes } from '../../api/types';
 import { formatWait } from '../../lib/format';
@@ -55,13 +46,15 @@ const COMPANION_OPTIONS: {
 export function CompanionStep({
   mode,
   onChoose,
+  onBack,
 }: {
   mode: TripMode;
   onChoose: (choice: CompanionChoice) => void;
+  onBack: () => void;
 }) {
   const words = tripWords(mode);
   return (
-    <Screen>
+    <Screen onBack={onBack}>
       <WizardHeader
         step={3}
         title={`${words.secondPersonPlural} с кем-то?`}
@@ -90,14 +83,16 @@ export function BaggageStep({
   mode,
   onHandLuggage,
   onWithBaggage,
+  onBack,
 }: {
   mode: TripMode;
   onHandLuggage: () => void;
   onWithBaggage: () => void;
+  onBack: () => void;
 }) {
   const words = tripWords(mode);
   return (
-    <Screen>
+    <Screen onBack={onBack}>
       <WizardHeader step={4} title="Багаж" subtitle={BAGGAGE_SUBTITLE} />
       <ul className={styles.options}>
         <li>
@@ -144,7 +139,7 @@ export function BaggageCountStep({
 }: BaggageCountProps) {
   const [count, setCount] = useState(Math.min(Math.max(initial, 1), MAX_BAGGAGE));
   return (
-    <Screen>
+    <Screen onBack={onBack}>
       <WizardHeader step={4} title="Багаж" subtitle={BAGGAGE_SUBTITLE} />
       <div className={styles.content}>
         <NumberInput
@@ -175,9 +170,6 @@ export function BaggageCountStep({
         <Button arrow={<Icon icon={ArrowRight} />} onClick={() => onNext(count)}>
           Далее
         </Button>
-        <Button variant="secondary" icon={<Icon icon={ArrowLeft} />} onClick={onBack}>
-          Назад
-        </Button>
       </div>
     </Screen>
   );
@@ -190,10 +182,11 @@ interface WaitStepProps {
   value?: WaitMinutes;
   mode: TripMode;
   onChoose: (minutes: WaitMinutes) => void;
+  onBack: () => void;
 }
 
 /** Шаг 5 «Сколько готовы ждать попутчиков?»: 0 / 15 / 30 или своё время до 24 часов. */
-export function WaitStep({ value, mode, onChoose }: WaitStepProps) {
+export function WaitStep({ value, mode, onChoose, onBack }: WaitStepProps) {
   const isCustom = value !== undefined && !WAIT_PRESETS.includes(value);
   const [custom, setCustom] = useState(isCustom);
   const [parts, setParts] = useState<WaitParts>(
@@ -213,7 +206,7 @@ export function WaitStep({ value, mode, onChoose }: WaitStepProps) {
   }
 
   return (
-    <Screen>
+    <Screen onBack={onBack}>
       <WizardHeader
         step={5}
         title="Сколько готовы ждать попутчиков?"

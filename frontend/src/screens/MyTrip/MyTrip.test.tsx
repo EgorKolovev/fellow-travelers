@@ -159,6 +159,13 @@ describe('MyTrip', () => {
     });
   });
 
+  it('«Назад» возвращает на предыдущую страницу', async () => {
+    renderMyTrip(makeMyTrip());
+    await title('До вылета 2 дня');
+    await click('Назад');
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
   it('нет заявки: название, даты, «Заполнить заявку» → мастер', async () => {
     renderMyTrip(makeMyTrip({ application: null }));
     expect(await title('Слёт в Геленджике')).toBeInTheDocument();

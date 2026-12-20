@@ -10,10 +10,10 @@ import { ErrorScreen, OpenInTelegramScreen } from './ErrorScreen';
 import styles from './ErrorScreen.module.css';
 
 /** Не организатор на админском экране: «Управлять может только организатор» → «Моя поездка». */
-export function NotAdminScreen({ eventId }: { eventId: string }) {
+export function NotAdminScreen({ eventId, onBack }: { eventId: string; onBack?: () => void }) {
   const replace = useReplace();
   return (
-    <Screen center>
+    <Screen center onBack={onBack}>
       <EmptyState title="Управлять группой может только организатор" />
       <div className={styles.footer}>
         <Button arrow={<Icon icon={ArrowRight} />} onClick={() => replace(`/events/${eventId}`)}>
@@ -24,10 +24,10 @@ export function NotAdminScreen({ eventId }: { eventId: string }) {
   );
 }
 
-export function EventNotFoundScreen() {
+export function EventNotFoundScreen({ onBack }: { onBack?: () => void } = {}) {
   const navigate = useNavigate();
   return (
-    <Screen center>
+    <Screen center onBack={onBack}>
       <EmptyState title="Группа не найдена" />
       <div className={styles.footer}>
         <Button onClick={() => void navigate('/')}>Мои группы</Button>
@@ -40,14 +40,16 @@ interface Props {
   error: Error;
   eventId: string;
   onRetry: () => void;
+  onBack?: () => void;
 }
 
 /** Ошибка загрузки данных группы: 401, 403, 404 (и неверный id — 422) или прочее с повтором. */
-export function EventErrorScreen({ error, eventId, onRetry }: Props) {
+export function EventErrorScreen({ error, eventId, onRetry, onBack }: Props) {
   if (isUnauthorized(error)) return <OpenInTelegramScreen />;
-  if (isApiErrorCode(error, 'FORBIDDEN')) return <NotAdminScreen eventId={eventId} />;
+  if (isApiErrorCode(error, 'FORBIDDEN'))
+    return <NotAdminScreen eventId={eventId} onBack={onBack} />;
   if (isApiErrorCode(error, 'NOT_FOUND') || isApiErrorCode(error, 'VALIDATION_ERROR')) {
-    return <EventNotFoundScreen />;
+    return <EventNotFoundScreen onBack={onBack} />;
   }
-  return <ErrorScreen text={error.message} onRetry={onRetry} />;
+  return <ErrorScreen text={error.message} onRetry={onRetry} onBack={onBack} />;
 }

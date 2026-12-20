@@ -69,10 +69,10 @@ describe('EventSettings', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(new RegExp(`^${HUB}$`));
   });
 
-  it('«К управлению группой» возвращает в хаб', async () => {
+  it('«Назад» в левом верхнем углу возвращает в хаб', async () => {
     api.fetchEvent.mockResolvedValue(makeEvent());
     renderSettings();
-    await userEvent.click(await screen.findByRole('button', { name: /К управлению группой/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Назад' }));
     expect(screen.getByTestId('location')).toHaveTextContent(new RegExp(`^${HUB}$`));
   });
 

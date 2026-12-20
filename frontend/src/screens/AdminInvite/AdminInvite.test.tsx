@@ -83,6 +83,12 @@ describe('AdminInvite', () => {
     ).toBeInTheDocument();
   });
 
+  it('«Назад» возвращает в управление группой', async () => {
+    renderInvite();
+    await userEvent.click(await screen.findByRole('button', { name: 'Назад' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/admin`);
+  });
+
   it('не админ — без запроса кода', async () => {
     api.fetchEvent.mockResolvedValue(makeEvent({ is_admin: false, is_participant: true }));
     renderInvite();

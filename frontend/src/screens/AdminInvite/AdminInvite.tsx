@@ -10,7 +10,6 @@ import { Screen } from '../../ui/Screen/Screen';
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import styles from './AdminInvite.module.css';
 
 /** Текст для «Поделиться». */
@@ -29,7 +28,7 @@ export function AdminInvite() {
 
   if (event.isPending || (event.data?.is_admin && invite.isPending)) {
     return (
-      <Screen>
+      <Screen onBack={back}>
         <div aria-busy="true" className={styles.loading}>
           <Skeleton height={80} />
           <Skeleton height={120} />
@@ -40,11 +39,13 @@ export function AdminInvite() {
   const error = event.error ?? invite.error;
   if (error) {
     const retry = () => void (event.error ? event.refetch() : invite.refetch());
-    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} />;
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} onBack={back} />;
   }
   const group = event.data;
   // Без ошибки и загрузки данные группы есть; без кода — значит, не админ.
-  if (!group?.is_admin || !invite.data) return <NotAdminScreen eventId={eventId} />;
+  if (!group?.is_admin || !invite.data) {
+    return <NotAdminScreen eventId={eventId} onBack={back} />;
+  }
 
   const { code, link } = invite.data;
 
@@ -54,12 +55,11 @@ export function AdminInvite() {
   }
 
   return (
-    <Screen>
+    <Screen onBack={back}>
       <ScreenHeader
         eyebrow="Администратор"
         title="Приглашение"
         subtitle="Отправьте ссылку участникам или продиктуйте код"
-        onEyebrowClick={back}
       />
       <div className={styles.content}>
         {!group.join_open && (
@@ -92,7 +92,6 @@ export function AdminInvite() {
           {status?.text}
         </p>
       </div>
-      <AdminBackButton onClick={back} />
     </Screen>
   );
 }

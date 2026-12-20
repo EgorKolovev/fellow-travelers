@@ -75,9 +75,9 @@ test('основной путь: группа, подбор, контакты, �
     });
 
     await test.step('Админ видит табло и трансфер', async () => {
-      await admin.page.getByRole('button', { name: /Администратор/ }).click();
+      await admin.page.getByRole('button', { name: 'Назад', exact: true }).click();
       await expect(admin.page.getByRole('button', { name: /Приглашение/ }).first()).toBeVisible();
-      await admin.page.getByRole('button', { name: /Администратор/ }).click();
+      await admin.page.getByRole('button', { name: 'Назад', exact: true }).click();
       await expect(
         admin.page.getByRole('heading', { name: 'Мои группы', exact: true }),
       ).toBeVisible();

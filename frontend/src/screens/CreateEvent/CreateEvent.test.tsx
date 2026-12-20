@@ -74,6 +74,12 @@ describe('CreateEvent', () => {
     expect(router.state.historyAction).toBe('REPLACE');
   });
 
+  it('«Назад» возвращает на предыдущую страницу', async () => {
+    renderCreate();
+    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
   it('своя точка посадки обязательна', async () => {
     renderCreate();
     const user = await fillRequired();

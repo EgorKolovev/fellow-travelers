@@ -9,14 +9,14 @@ import { EMPTY_EVENT_FORM, formToCreate } from '../EventForm/eventForm';
 
 /** Создание группы `/events/new` → управление группой (с заменой: «Назад» — на «Мои группы»). */
 export function CreateEvent() {
-  useBack('/');
+  const back = useBack('/');
   const replace = useReplace();
   const create = useCreateEvent();
 
   if (create.error && isUnauthorized(create.error)) return <OpenInTelegramScreen />;
 
   return (
-    <Screen>
+    <Screen onBack={back}>
       <ScreenHeader
         eyebrow="Новая группа"
         title="Создать группу"

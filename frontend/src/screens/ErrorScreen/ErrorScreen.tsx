@@ -11,6 +11,8 @@ interface Props {
   onRetry?: () => void;
   /** Своё действие вместо «Повторить попытку» (например «Мои группы»). */
   action?: { label: string; onClick: () => void };
+  /** Ссылка «Назад» в левом верхнем углу. */
+  onBack?: () => void;
 }
 
 /** Карточка ошибки без экрана — для блока внутри экрана (вкладка): иконка, текст и действие. */
@@ -38,9 +40,9 @@ export function ErrorCard({
 }
 
 /** Страница ошибки: карточка с иконкой, заголовком и текстом, «Повторить попытку». */
-export function ErrorScreen(props: Props) {
+export function ErrorScreen({ onBack, ...props }: Props) {
   return (
-    <Screen center>
+    <Screen center onBack={onBack}>
       <ErrorCard {...props} />
     </Screen>
   );

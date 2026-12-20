@@ -88,6 +88,13 @@ describe('AdminHub', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}${path}`);
   });
 
+  it('«Назад» возвращает на предыдущую страницу', async () => {
+    api.fetchEvent.mockResolvedValue(makeEvent());
+    renderHub();
+    await userEvent.click(await screen.findByRole('button', { name: 'Назад' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
   it('вступление закрыто — карточка', async () => {
     api.fetchEvent.mockResolvedValue(makeEvent({ join_open: false }));
     renderHub();

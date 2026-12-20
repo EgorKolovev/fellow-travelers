@@ -21,7 +21,6 @@ import {
   type TransferState,
 } from '../AdminHub/admin';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import styles from './TransferDetails.module.css';
 
 const STATE: Record<TransferState, { title: string; text: string; tone: string | undefined }> = {
@@ -128,7 +127,7 @@ export function TransferDetails() {
 
   if (event.isPending || (isAdmin && transfers.isPending)) {
     return (
-      <Screen>
+      <Screen onBack={back}>
         <div className={styles.content} aria-busy="true">
           <Skeleton height={80} />
           <Skeleton height={68} count={3} />
@@ -142,16 +141,18 @@ export function TransferDetails() {
         error={event.error}
         eventId={eventId}
         onRetry={() => void event.refetch()}
+        onBack={back}
       />
     );
   }
-  if (!event.data.is_admin) return <NotAdminScreen eventId={eventId} />;
+  if (!event.data.is_admin) return <NotAdminScreen eventId={eventId} onBack={back} />;
   if (transfers.error) {
     return (
       <EventErrorScreen
         error={transfers.error}
         eventId={eventId}
         onRetry={() => void transfers.refetch()}
+        onBack={back}
       />
     );
   }
@@ -180,12 +181,8 @@ export function TransferDetails() {
   }
 
   return (
-    <Screen>
-      <ScreenHeader
-        eyebrow="Все трансферы"
-        onEyebrowClick={back}
-        title={number ? `Трансфер ${number}` : 'Трансфер'}
-      />
+    <Screen onBack={back}>
+      <ScreenHeader eyebrow="Администратор" title={number ? `Трансфер ${number}` : 'Трансфер'} />
       {transfer ? (
         <TransferBody
           event={event.data}
@@ -204,7 +201,6 @@ export function TransferDetails() {
           </Button>
         </div>
       )}
-      <AdminBackButton onClick={() => replace(`/events/${eventId}/admin`)} />
     </Screen>
   );
 }

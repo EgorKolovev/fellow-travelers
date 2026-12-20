@@ -1,6 +1,6 @@
 import { ArrowRight, X } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { ApiError, isApiErrorCode, isUnauthorized } from '../../api/errors';
 import { useCreateTrip, useDeleteTrip, useEvent, useTrips, useUpdateTrip } from '../../api/hooks';
 import type { Trip } from '../../api/types';
@@ -33,7 +33,6 @@ import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { TextInput } from '../../ui/TextInput/TextInput';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
 import { OpenInTelegramScreen } from '../ErrorScreen/ErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import { LocationPicker } from './LocationPicker';
 import {
   apiFieldsToTripForm,
@@ -63,7 +62,7 @@ export function TripForm() {
 
   if (event.isPending || (tripId && trips.isPending)) {
     return (
-      <Screen>
+      <Screen onBack={back}>
         <div aria-busy="true">
           <Skeleton height={80} />
           <Skeleton height={54} count={5} />
@@ -74,19 +73,16 @@ export function TripForm() {
   const error = event.error ?? (tripId ? trips.error : null);
   if (error) {
     const retry = () => void (event.error ? event.refetch() : trips.refetch());
-    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} />;
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} onBack={back} />;
   }
-  if (!event.data?.is_admin) return <NotAdminScreen eventId={eventId} />;
+  if (!event.data?.is_admin) return <NotAdminScreen eventId={eventId} onBack={back} />;
 
   if (!tripId) return <TripEditor eventId={eventId} onDone={back} />;
   const trip = trips.data?.find((t) => t.id === tripId);
   if (!trip) {
     return (
-      <Screen center>
+      <Screen center onBack={back}>
         <EmptyState title="Рейс не найден" text="Возможно, его уже удалили" />
-        <div className={styles.footer}>
-          <Button onClick={back}>К рейсам группы</Button>
-        </div>
       </Screen>
     );
   }
@@ -101,7 +97,6 @@ interface EditorProps {
 }
 
 function TripEditor({ eventId, trip, onDone }: EditorProps) {
-  const navigate = useNavigate();
   const [values, setValues] = useState<TripFormValues>(() =>
     trip ? tripToForm(trip) : EMPTY_TRIP_FORM,
   );
@@ -182,12 +177,11 @@ function TripEditor({ eventId, trip, onDone }: EditorProps) {
   const pointKind = locationKindForMode(values.mode);
 
   return (
-    <Screen>
+    <Screen onBack={onDone}>
       <ScreenHeader
         eyebrow="Администратор"
         title={trip ? `Рейс ${formatTripNumber(trip.number, trip.mode)}` : 'Новый рейс'}
         subtitle={`Время — местное, по часовому поясу ${pointWordGenitive(pointKind)}`}
-        onEyebrowClick={onDone}
       />
       <Form onSubmit={submit} aria-busy={save.isPending}>
         <FormFields>
@@ -300,7 +294,6 @@ function TripEditor({ eventId, trip, onDone }: EditorProps) {
           )}
         </div>
       )}
-      <AdminBackButton onClick={() => void navigate(`/events/${eventId}/admin`)} />
     </Screen>
   );
 }

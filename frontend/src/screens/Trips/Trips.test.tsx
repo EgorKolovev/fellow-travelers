@@ -161,10 +161,11 @@ describe('Trips (Рейсы и табло)', () => {
     expect(screen.getByText('Добавьте рейсы, которыми едут участники')).toBeInTheDocument();
   });
 
-  it('«К управлению группой» возвращает назад', async () => {
+  it('«Назад» в левом верхнем углу возвращает назад; большой кнопки нет', async () => {
     renderTrips();
     await screen.findByRole('list', { name: 'Рейсы группы' });
-    await userEvent.click(screen.getByRole('button', { name: /К управлению группой/ }));
+    expect(screen.queryByRole('button', { name: /К управлению группой/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
     expect(screen.getByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/admin`);
   });
 

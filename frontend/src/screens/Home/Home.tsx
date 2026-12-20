@@ -5,6 +5,7 @@ import { useMyEvents } from '../../api/hooks';
 import type { EventSummary } from '../../api/types';
 import { formatDateRange } from '../../lib/datetime';
 import { eventStatusLabel } from '../../lib/status';
+import { useBackNavigation, useIsFirstEntry } from '../../lib/useBack';
 import { Button } from '../../ui/Button/Button';
 import { EmptyState } from '../../ui/EmptyState/EmptyState';
 import { Icon } from '../../ui/Icon/Icon';
@@ -30,16 +31,19 @@ function asAdmin(event: EventSummary, filter: Filter): boolean {
   return filter === 'admin' || !event.is_participant;
 }
 
-/** «Мои группы» — стартовый экран, поэтому без кнопки «Назад». Вкладка — в `?filter=admin`. */
+/** «Мои группы» — стартовый экран: «Назад» только когда есть предыдущая страница. */
 export function Home() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const first = useIsFirstEntry();
+  const goBack = useBackNavigation('/');
+  const onBack = first ? undefined : goBack;
   const filter: Filter = searchParams.get('filter') === 'admin' ? 'admin' : 'all';
   const { data: events, error, isPending, refetch } = useMyEvents();
 
   if (error) {
     if (isUnauthorized(error)) return <OpenInTelegramScreen />;
-    return <ErrorScreen text={error.message} onRetry={() => void refetch()} />;
+    return <ErrorScreen text={error.message} onRetry={() => void refetch()} onBack={onBack} />;
   }
 
   const footer = (
@@ -55,7 +59,7 @@ export function Home() {
 
   if (isPending) {
     return (
-      <Screen>
+      <Screen onBack={onBack}>
         <ScreenHeader title="Мои группы" />
         <div className={styles.content} aria-busy="true">
           <Skeleton height={54} />
@@ -68,7 +72,7 @@ export function Home() {
 
   if (events.length === 0) {
     return (
-      <Screen>
+      <Screen onBack={onBack}>
         <ScreenHeader title="Мои группы" />
         <div className={styles.content}>
           <EmptyState
@@ -85,7 +89,7 @@ export function Home() {
   const activeLabel = TABS.find((t) => t.id === filter)?.label;
 
   return (
-    <Screen>
+    <Screen onBack={onBack}>
       <ScreenHeader title="Мои группы" />
       <div className={styles.content}>
         <Tabs

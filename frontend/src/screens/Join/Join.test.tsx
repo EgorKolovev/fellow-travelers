@@ -44,6 +44,12 @@ describe('Join', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/invite/K7Q2ZP');
   });
 
+  it('«Назад» возвращает на предыдущую страницу', async () => {
+    renderJoin();
+    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
   it('Enter в поле отправляет форму', async () => {
     renderJoin();
     await userEvent.type(screen.getByLabelText('Код приглашения'), 'K7Q2ZP{Enter}');

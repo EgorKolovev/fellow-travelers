@@ -128,6 +128,18 @@ describe('Home', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(new RegExp(`^/events/${both.id}$`));
   });
 
+  it('открыт первым — ссылки «Назад» нет; с историей — возвращает на предыдущую', async () => {
+    fetchMyEvents.mockResolvedValue([participant]);
+    const first = renderHome();
+    await screen.findByRole('button', { name: /Слёт в Геленджике/ });
+    expect(screen.queryByRole('button', { name: 'Назад' })).not.toBeInTheDocument();
+    first.unmount();
+
+    renderRoute('/', <Home />, '/', ['/join']);
+    await userEvent.click(await screen.findByRole('button', { name: 'Назад' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/join');
+  });
+
   it('пустой список и «Ввести код приглашения» → /join', async () => {
     fetchMyEvents.mockResolvedValue([]);
     renderHome();

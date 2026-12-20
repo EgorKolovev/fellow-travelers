@@ -208,6 +208,7 @@ describe('ApplicationWizard', () => {
     expect(screen.getByText('Выберите город, из которого едете в Геленджик')).toBeInTheDocument();
     const options = screen.getAllByRole('button').map((b) => b.textContent);
     expect(options).toEqual([
+      '‹ Назад',
       expect.stringContaining('Найти рейс или поезд по маршруту'),
       expect.stringContaining('Екатеринбург'),
       expect.stringContaining('Москва'),
@@ -705,6 +706,16 @@ describe('ApplicationWizard', () => {
     renderWizard();
     expect(await heading('Ваши данные')).toBeInTheDocument();
     pressBack();
+    expect(await screen.findByTestId('location')).toHaveTextContent(GROUP);
+  });
+
+  it('ссылка «Назад» в шапке возвращает на шаг назад и выходит из мастера', async () => {
+    renderWizard();
+    await profileNext();
+    await heading('Откуда едете?');
+    await click('Назад');
+    expect(await heading('Ваши данные')).toBeInTheDocument();
+    await click('Назад');
     expect(await screen.findByTestId('location')).toHaveTextContent(GROUP);
   });
 

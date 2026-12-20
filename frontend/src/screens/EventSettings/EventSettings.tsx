@@ -11,7 +11,6 @@ import { SectionHeader } from '../../ui/SectionHeader/SectionHeader';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
 import { OpenInTelegramScreen } from '../ErrorScreen/ErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import { EventForm } from '../EventForm/EventForm.tsx';
 import { eventToForm, formToUpdate } from '../EventForm/eventForm';
 import styles from './EventSettings.module.css';
@@ -27,7 +26,7 @@ export function EventSettings() {
 
   if (isPending) {
     return (
-      <Screen>
+      <Screen onBack={back}>
         <div aria-busy="true">
           <Skeleton height={80} />
           <Skeleton height={54} count={6} />
@@ -36,9 +35,16 @@ export function EventSettings() {
     );
   }
   if (error) {
-    return <EventErrorScreen error={error} eventId={eventId} onRetry={() => void refetch()} />;
+    return (
+      <EventErrorScreen
+        error={error}
+        eventId={eventId}
+        onRetry={() => void refetch()}
+        onBack={back}
+      />
+    );
   }
-  if (!event.is_admin) return <NotAdminScreen eventId={eventId} />;
+  if (!event.is_admin) return <NotAdminScreen eventId={eventId} onBack={back} />;
   if ([save.error, toggle.error].some((e) => e && isUnauthorized(e))) {
     return <OpenInTelegramScreen />;
   }
@@ -63,13 +69,8 @@ export function EventSettings() {
   }
 
   return (
-    <Screen>
-      <ScreenHeader
-        eyebrow="Администратор"
-        title="Настройки группы"
-        subtitle={event.title}
-        onEyebrowClick={back}
-      />
+    <Screen onBack={back}>
+      <ScreenHeader eyebrow="Администратор" title="Настройки группы" subtitle={event.title} />
       <EventForm
         initial={eventToForm(event)}
         submitLabel="Сохранить"
@@ -114,7 +115,6 @@ export function EventSettings() {
           </p>
         )}
       </section>
-      <AdminBackButton onClick={back} />
     </Screen>
   );
 }

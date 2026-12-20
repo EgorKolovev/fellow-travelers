@@ -7,7 +7,6 @@ import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { useBack } from '../../lib/useBack';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import {
   historyActor,
   historyDetails,
@@ -27,8 +26,8 @@ export function AdminHistory() {
 
   if (event.isPending || (isAdmin && history.isPending)) {
     return (
-      <Screen>
-        <ScreenHeader eyebrow="Администратор" title="История изменений" onEyebrowClick={back} />
+      <Screen onBack={back}>
+        <ScreenHeader eyebrow="Администратор" title="История изменений" />
         <div className={styles.content} aria-busy="true">
           <Skeleton height={88} count={4} />
         </div>
@@ -38,20 +37,19 @@ export function AdminHistory() {
   const error = event.error ?? (history.error && !history.data ? history.error : null);
   if (error) {
     const retry = () => void (event.error ? event.refetch() : history.refetch());
-    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} />;
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} onBack={back} />;
   }
   const loadedEvent = event.data;
   if (!loadedEvent) return null;
-  if (!loadedEvent.is_admin) return <NotAdminScreen eventId={eventId} />;
+  if (!loadedEvent.is_admin) return <NotAdminScreen eventId={eventId} onBack={back} />;
 
   const entries = history.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <Screen>
+    <Screen onBack={back}>
       <ScreenHeader
         eyebrow="Администратор"
         title="История изменений"
         subtitle={loadedEvent.title}
-        onEyebrowClick={back}
       />
       <div className={styles.content}>
         {entries.length === 0 ? (
@@ -94,7 +92,6 @@ export function AdminHistory() {
             Не удалось обновить историю: {history.error.message}
           </p>
         )}
-        <AdminBackButton onClick={back} />
       </div>
     </Screen>
   );

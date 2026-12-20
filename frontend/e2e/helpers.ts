@@ -128,7 +128,7 @@ export async function addFlight(
 
 /** Возврат в хаб, переход в «Приглашение» и чтение шестизначного кода. */
 export async function openInviteAndReadCode(page: Page): Promise<string> {
-  await page.getByRole('button', { name: 'К управлению группой', exact: true }).click();
+  await page.getByRole('button', { name: 'Назад', exact: true }).click();
   await page
     .getByRole('button', { name: /Приглашение/ })
     .first()

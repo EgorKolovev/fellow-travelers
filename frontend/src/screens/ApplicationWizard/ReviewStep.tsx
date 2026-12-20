@@ -41,6 +41,7 @@ interface Props {
   onSubmit: () => void;
   pending: boolean;
   error: SubmitError | null;
+  onBack: () => void;
 }
 
 function companionRow(
@@ -87,6 +88,7 @@ export function ReviewStep({
   onSubmit,
   pending,
   error,
+  onBack,
 }: Props) {
   const companion = companionRow(input, trip.mode);
   const baggage = capitalize(formatBaggage(input.baggage_count));
@@ -108,7 +110,7 @@ export function ReviewStep({
   );
 
   return (
-    <Screen>
+    <Screen onBack={onBack}>
       <WizardHeader
         step={5}
         title="Всё верно?"

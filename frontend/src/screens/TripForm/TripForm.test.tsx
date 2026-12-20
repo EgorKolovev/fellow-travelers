@@ -94,6 +94,13 @@ describe('TripForm', () => {
     expect(await screen.findByTestId('location')).toHaveTextContent(new RegExp(`^${LIST}$`));
   });
 
+  it('«Назад» возвращает к рейсам группы', async () => {
+    renderForm(`${LIST}/new`);
+    await screen.findByRole('heading', { name: 'Новый рейс' });
+    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(new RegExp(`^${LIST}$`));
+  });
+
   it('поезд: переключение сбрасывает точки, подписи и тело — по режиму', async () => {
     api.createTrip.mockResolvedValue(train);
     renderForm(`${LIST}/new`);

@@ -21,7 +21,6 @@ import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { SectionHeader } from '../../ui/SectionHeader/SectionHeader';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import { transferNumbers } from '../AdminHub/admin';
 import styles from './TransferEditor.module.css';
 
@@ -103,7 +102,7 @@ export function TransferEditor() {
 
   if (event.isPending || (isAdmin && (participants.isPending || transfers.isPending))) {
     return (
-      <Screen>
+      <Screen onBack={back}>
         <div className={styles.content} aria-busy="true">
           <Skeleton height={80} />
           <Skeleton height={96} count={3} />
@@ -118,15 +117,15 @@ export function TransferEditor() {
       else if (participants.error) void participants.refetch();
       else void transfers.refetch();
     };
-    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} />;
+    return <EventErrorScreen error={error} eventId={eventId} onRetry={retry} onBack={back} />;
   }
   const loadedEvent = event.data;
   if (!loadedEvent) return null;
-  if (!loadedEvent.is_admin) return <NotAdminScreen eventId={eventId} />;
+  if (!loadedEvent.is_admin) return <NotAdminScreen eventId={eventId} onBack={back} />;
 
   if (transfer && transfer.status === 'departed') {
     return (
-      <Screen center>
+      <Screen center onBack={back}>
         <EmptyState title="Трансфер уже уехал" text="Состав уехавшего трансфера не меняется" />
         <Button onClick={() => replace(detailsPath)}>К трансферу</Button>
       </Screen>
@@ -134,7 +133,7 @@ export function TransferEditor() {
   }
   if (!isNew && !transfer) {
     return (
-      <Screen center>
+      <Screen center onBack={back}>
         <EmptyState
           title="Трансфер не найден"
           text="Возможно, его расформировали — посмотрите актуальный список"
@@ -202,12 +201,11 @@ export function TransferEditor() {
   const mutationError = isNew ? create.error : save.error;
 
   return (
-    <Screen>
+    <Screen onBack={back}>
       <ScreenHeader
         eyebrow="Администратор"
         title={isNew ? 'Новый трансфер' : `Трансфер ${number ?? ''}`}
         subtitle="От двух заявок: до 3 пассажиров и 2 мест багажа"
-        onEyebrowClick={back}
       />
       <div className={styles.content}>
         <section className={styles.summary} aria-live="polite">
@@ -311,11 +309,7 @@ export function TransferEditor() {
             Расформировать трансфер
           </Button>
         )}
-        <Button variant="secondary" onClick={back} disabled={pending}>
-          {isNew ? 'Отмена' : 'Назад к трансферу'}
-        </Button>
       </div>
-      <AdminBackButton onClick={() => replace(`/events/${eventId}/admin`)} />
     </Screen>
   );
 }

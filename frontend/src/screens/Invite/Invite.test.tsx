@@ -89,6 +89,14 @@ describe('Invite', () => {
     expect(fetchInvitePreview).toHaveBeenCalledWith('K7Q2ZP');
   });
 
+  it('«Назад» возвращает на предыдущую страницу', async () => {
+    fetchInvitePreview.mockResolvedValue(preview);
+    renderInvite(['/', '/join']);
+    await screen.findByRole('heading', { name: preview.title });
+    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/join');
+  });
+
   it('успешное вступление → группа с заменой записи', async () => {
     fetchInvitePreview.mockResolvedValue(preview);
     let resolveJoin: (e: Event) => void = () => {};

@@ -163,15 +163,15 @@ describe('TransferDetails', () => {
     expect(screen.queryByRole('button', { name: /общий чат/ })).not.toBeInTheDocument();
   });
 
-  it('«‹ Все трансферы» при открытии первым — на вкладку трансферов', async () => {
+  it('«Назад» при открытии первым — на вкладку трансферов', async () => {
     renderDetails();
-    await userEvent.click(await screen.findByRole('button', { name: /Все трансферы/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Назад' }));
     expect(screen.getByTestId('location')).toHaveTextContent(LIST);
   });
 
-  it('«‹ Все трансферы» — назад по истории', async () => {
+  it('«Назад» — на предыдущую страницу по истории', async () => {
     renderDetails('t-2', [`/events/${EVENT_ID}/admin?status=solo`]);
-    await userEvent.click(await screen.findByRole('button', { name: /Все трансферы/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Назад' }));
     expect(screen.getByTestId('location')).toHaveTextContent(
       `/events/${EVENT_ID}/admin?status=solo`,
     );

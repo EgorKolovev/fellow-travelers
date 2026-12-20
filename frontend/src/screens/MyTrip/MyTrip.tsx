@@ -105,7 +105,7 @@ export function MyTrip() {
 
   if (isPending) {
     return (
-      <Screen>
+      <Screen onBack={back}>
         <ScreenHeader eyebrow={EYEBROW} title="Загружаем поездку" />
         <div className={styles.content} aria-busy="true">
           <Skeleton height={160} />
@@ -115,7 +115,14 @@ export function MyTrip() {
     );
   }
   if (error) {
-    return <EventErrorScreen error={error} eventId={eventId} onRetry={() => void refetch()} />;
+    return (
+      <EventErrorScreen
+        error={error}
+        eventId={eventId}
+        onRetry={() => void refetch()}
+        onBack={back}
+      />
+    );
   }
   if (join.error && isUnauthorized(join.error)) return <OpenInTelegramScreen />;
 
@@ -158,7 +165,7 @@ export function MyTrip() {
   // Админ без участия: предлагаем вступить по своему приглашению.
   if (!loadedEvent.is_participant) {
     return (
-      <Screen>
+      <Screen onBack={back}>
         <ScreenHeader eyebrow={EYEBROW} title={loadedEvent.title} subtitle={dates} />
         <div className={styles.content}>
           {adminLink}
@@ -184,7 +191,7 @@ export function MyTrip() {
 
   if (!app) {
     return (
-      <Screen>
+      <Screen onBack={back}>
         <ScreenHeader eyebrow={EYEBROW} title={loadedEvent.title} subtitle={dates} />
         <div className={styles.content}>
           {adminLink}
@@ -212,7 +219,7 @@ export function MyTrip() {
   }
 
   return (
-    <Screen>
+    <Screen onBack={back}>
       <ScreenHeader eyebrow={EYEBROW} title={tripTitle(myTrip, now)} subtitle={loadedEvent.title} />
       <div className={styles.content}>
         {adminLink}
