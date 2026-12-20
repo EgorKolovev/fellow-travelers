@@ -42,7 +42,7 @@ describe('маршрутизация', () => {
   it('/events/:id/admin — управление группой', async () => {
     renderAt(`/events/${EVENT_ID}/admin`);
     expect(await screen.findByRole('heading', { name: 'Слёт в Геленджике' })).toBeInTheDocument();
-    expect(screen.getByText('Администратор')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Мои группы' })).toBeInTheDocument();
   });
 
   it('неизвестный путь — редирект на «Мои группы»', async () => {

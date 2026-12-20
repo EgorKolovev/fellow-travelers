@@ -7,7 +7,6 @@ import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { useBack } from '../../lib/useBack';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import {
   historyActor,
   historyDetails,
@@ -28,7 +27,7 @@ export function AdminHistory() {
   if (event.isPending || (isAdmin && history.isPending)) {
     return (
       <Screen>
-        <ScreenHeader eyebrow="Администратор" title="История изменений" onEyebrowClick={back} />
+        <ScreenHeader eyebrow="Управление группой" onBack={back} title="История изменений" />
         <div className={styles.content} aria-busy="true">
           <Skeleton height={88} count={4} />
         </div>
@@ -48,10 +47,10 @@ export function AdminHistory() {
   return (
     <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow="Управление группой"
+        onBack={back}
         title="История изменений"
         subtitle={loadedEvent.title}
-        onEyebrowClick={back}
       />
       <div className={styles.content}>
         {entries.length === 0 ? (
@@ -94,7 +93,6 @@ export function AdminHistory() {
             Не удалось обновить историю: {history.error.message}
           </p>
         )}
-        <AdminBackButton onClick={back} />
       </div>
     </Screen>
   );

@@ -21,7 +21,6 @@ import {
   type TransferState,
 } from '../AdminHub/admin';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import styles from './TransferDetails.module.css';
 
 const STATE: Record<TransferState, { title: string; text: string; tone: string | undefined }> = {
@@ -182,8 +181,8 @@ export function TransferDetails() {
   return (
     <Screen>
       <ScreenHeader
-        eyebrow="Все трансферы"
-        onEyebrowClick={back}
+        eyebrow="Управление группой"
+        onBack={back}
         title={number ? `Трансфер ${number}` : 'Трансфер'}
       />
       {transfer ? (
@@ -204,7 +203,6 @@ export function TransferDetails() {
           </Button>
         </div>
       )}
-      <AdminBackButton onClick={() => replace(`/events/${eventId}/admin`)} />
     </Screen>
   );
 }

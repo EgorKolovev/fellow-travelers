@@ -25,18 +25,22 @@ const HEADER = {
 /** Экран `/profile`: шаг «Ваши данные» сам по себе, «Далее» — на «Мои группы». */
 export function Profile() {
   const navigate = useNavigate();
-  useBack('/');
-  return <ProfileForm onNext={() => void navigate('/')} />;
+  const back = useBack('/');
+  return <ProfileForm onNext={() => void navigate('/')} onBack={back} backLabel="Мои группы" />;
 }
 
 interface Props {
   onNext: () => void;
   /** Сообщение над кнопкой (например, бэкенд ответил PHONE_REQUIRED). */
   notice?: string | null;
+  /** Обработчик «назад» (в мастере — шаг назад, на экране профиля — к группам). */
+  onBack?: () => void;
+  /** Имя экрана, на который ведёт ссылка «назад». */
+  backLabel?: string;
 }
 
 /** Шаг 1 «Ваши данные»: профиль из /me; без телефона — отправка в бота; «Далее» — только с телефоном. */
-export function ProfileForm({ onNext, notice }: Props) {
+export function ProfileForm({ onNext, notice, onBack, backLabel }: Props) {
   const {
     data: me,
     error,
@@ -51,7 +55,7 @@ export function ProfileForm({ onNext, notice }: Props) {
   if (isPending) {
     return (
       <Screen>
-        <ScreenHeader {...HEADER} />
+        <ScreenHeader {...HEADER} eyebrow={backLabel} onBack={onBack} />
         <div className={styles.form} aria-busy="true">
           <Avatar loading />
           <FieldSkeleton label="Имя" />
@@ -74,7 +78,7 @@ export function ProfileForm({ onNext, notice }: Props) {
 
   return (
     <Screen>
-      <ScreenHeader {...HEADER} />
+      <ScreenHeader {...HEADER} eyebrow={backLabel} onBack={onBack} />
       <div className={styles.form}>
         <Avatar src={me.photo_url ?? getInitDataPhotoUrl()} />
         <Field label="Имя" value={formatName(me.first_name, me.last_name)} />

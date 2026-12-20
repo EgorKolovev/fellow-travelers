@@ -28,7 +28,7 @@ import styles from './MyTrip.module.css';
 import { arrivalActionsAvailable, tripTitle } from './phase';
 import { FellowsSection, MarksSection, MeetSection, TaxiSection } from './sections';
 
-const EYEBROW = 'Ваша поездка';
+const BACK_LABEL = 'Мои группы';
 
 type Confirm = 'goSolo' | 'cancel' | 'departed' | 'undoDeparted';
 
@@ -106,7 +106,7 @@ export function MyTrip() {
   if (isPending) {
     return (
       <Screen>
-        <ScreenHeader eyebrow={EYEBROW} title="Загружаем поездку" />
+        <ScreenHeader eyebrow={BACK_LABEL} onBack={back} title="Загружаем поездку" />
         <div className={styles.content} aria-busy="true">
           <Skeleton height={160} />
           <Skeleton count={2} />
@@ -159,7 +159,12 @@ export function MyTrip() {
   if (!loadedEvent.is_participant) {
     return (
       <Screen>
-        <ScreenHeader eyebrow={EYEBROW} title={loadedEvent.title} subtitle={dates} />
+        <ScreenHeader
+          eyebrow={BACK_LABEL}
+          onBack={back}
+          title={loadedEvent.title}
+          subtitle={dates}
+        />
         <div className={styles.content}>
           {adminLink}
           <section className={styles.card}>
@@ -185,7 +190,12 @@ export function MyTrip() {
   if (!app) {
     return (
       <Screen>
-        <ScreenHeader eyebrow={EYEBROW} title={loadedEvent.title} subtitle={dates} />
+        <ScreenHeader
+          eyebrow={BACK_LABEL}
+          onBack={back}
+          title={loadedEvent.title}
+          subtitle={dates}
+        />
         <div className={styles.content}>
           {adminLink}
           <section className={styles.card}>
@@ -213,7 +223,12 @@ export function MyTrip() {
 
   return (
     <Screen>
-      <ScreenHeader eyebrow={EYEBROW} title={tripTitle(myTrip, now)} subtitle={loadedEvent.title} />
+      <ScreenHeader
+        eyebrow={BACK_LABEL}
+        onBack={back}
+        title={tripTitle(myTrip, now)}
+        subtitle={loadedEvent.title}
+      />
       <div className={styles.content}>
         {adminLink}
         <TripInfo trip={app.trip} baggageCount={app.baggage_count} />

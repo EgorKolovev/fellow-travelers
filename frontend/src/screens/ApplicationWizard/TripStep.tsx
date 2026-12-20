@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { isApiErrorCode } from '../../api/errors';
 import { useSaveProviderTrip, useSearchProviderTrips, useTrips } from '../../api/hooks';
 import type { Location, ProviderTrip, Trip } from '../../api/types';
@@ -61,6 +61,8 @@ interface Props {
   onOpen: (view: TripView) => void;
   onPick: (trip: Trip) => void;
   onBack: () => void;
+  /** Имя экрана, на который ведёт ссылка «назад». */
+  backLabel: string;
   /** Сообщение над списком (например, выбранный рейс больше недоступен). */
   notice?: string | null;
 }
@@ -98,10 +100,18 @@ interface SearchFormProps {
   query: ProviderQuery;
   onQueryChange: (query: ProviderQuery) => void;
   onSubmit: () => void;
+  onBack: () => void;
+  backLabel: string;
 }
 
 /** Форма поиска у поставщика: вид транспорта, две точки маршрута, дата и необязательный номер. */
-function ProviderSearchForm({ query, onQueryChange, onSubmit }: SearchFormProps) {
+function ProviderSearchForm({
+  query,
+  onQueryChange,
+  onSubmit,
+  onBack,
+  backLabel,
+}: SearchFormProps) {
   const kind = locationKindForMode(query.mode);
   const ready = query.departure !== null && query.arrival !== null && query.date !== '';
 
@@ -117,6 +127,8 @@ function ProviderSearchForm({ query, onQueryChange, onSubmit }: SearchFormProps)
         step={STEP}
         title="Найдите рейс"
         subtitle="Выберите маршрут и дату — покажем расписание поставщика"
+        backLabel={backLabel}
+        onBack={onBack}
       />
       <Form onSubmit={() => ready && onSubmit()}>
         <fieldset className={styles.mode}>
@@ -189,6 +201,7 @@ interface ResultsProps {
   query: ProviderQuery;
   onPick: (trip: Trip) => void;
   onBack: () => void;
+  backLabel: string;
 }
 
 function searchErrorText(error: unknown): string {
@@ -203,7 +216,7 @@ function saveErrorText(error: unknown): string | null {
 }
 
 /** Результаты поиска у поставщика: выбор сохраняет рейс в группу и продолжает мастер. */
-function ProviderResults({ eventId, query, onPick, onBack }: ResultsProps) {
+function ProviderResults({ eventId, query, onPick, onBack, backLabel }: ResultsProps) {
   const ready = query.departure !== null && query.arrival !== null && query.date !== '';
   const params = {
     mode: query.mode,
@@ -234,7 +247,13 @@ function ProviderResults({ eventId, query, onPick, onBack }: ResultsProps) {
   if (search.isFetching) {
     return (
       <Screen>
-        <WizardHeader step={STEP} title="Ищем рейс" subtitle="Проверяем расписание у поставщика" />
+        <WizardHeader
+          step={STEP}
+          title="Ищем рейс"
+          subtitle="Проверяем расписание у поставщика"
+          backLabel={backLabel}
+          onBack={onBack}
+        />
         <div className={styles.content} aria-busy="true">
           <Skeleton count={2} />
         </div>
@@ -249,16 +268,13 @@ function ProviderResults({ eventId, query, onPick, onBack }: ResultsProps) {
           step={STEP}
           title="Не удалось найти рейсы"
           subtitle="Проверьте маршрут и дату"
+          backLabel={backLabel}
+          onBack={onBack}
         />
         <div className={styles.content}>
           <p className={styles.notice} role="alert">
             {searchErrorText(search.error)}
           </p>
-        </div>
-        <div className={styles.footer}>
-          <Button icon={<Icon icon={ArrowLeft} />} onClick={onBack}>
-            Назад
-          </Button>
         </div>
       </Screen>
     );
@@ -273,12 +289,9 @@ function ProviderResults({ eventId, query, onPick, onBack }: ResultsProps) {
           step={STEP}
           title="Мы не нашли рейсы"
           subtitle="Проверьте маршрут и дату. Если рейса нет в списке — напишите организатору"
+          backLabel={backLabel}
+          onBack={onBack}
         />
-        <div className={styles.footer}>
-          <Button icon={<Icon icon={ArrowLeft} />} onClick={onBack}>
-            Назад
-          </Button>
-        </div>
       </Screen>
     );
   }
@@ -292,7 +305,7 @@ function ProviderResults({ eventId, query, onPick, onBack }: ResultsProps) {
   if (found.length === 1) {
     return (
       <Screen>
-        <WizardHeader step={STEP} title="Это ваш рейс?" />
+        <WizardHeader step={STEP} title="Это ваш рейс?" backLabel={backLabel} onBack={onBack} />
         <div className={styles.content} aria-busy={save.isPending || undefined}>
           {saveNotice}
           <TripInfo trip={first} />
@@ -316,6 +329,8 @@ function ProviderResults({ eventId, query, onPick, onBack }: ResultsProps) {
         step={STEP}
         title="Выберите рейс"
         subtitle={`${modeLabel(query.mode)} · ${route}`}
+        backLabel={backLabel}
+        onBack={onBack}
       />
       <div className={styles.content} aria-busy={save.isPending || undefined}>
         {saveNotice}
@@ -343,6 +358,7 @@ export function TripStep({
   onOpen,
   onPick,
   onBack,
+  backLabel,
   notice,
 }: Props) {
   const { data: trips, error, isPending, isFetching, refetch } = useTrips(eventId);
@@ -350,7 +366,7 @@ export function TripStep({
   if (isPending) {
     return (
       <Screen>
-        <WizardHeader step={STEP} title={FROM_TITLE} />
+        <WizardHeader step={STEP} title={FROM_TITLE} backLabel={backLabel} onBack={onBack} />
         <div className={styles.content} aria-busy="true">
           <Skeleton count={4} />
         </div>
@@ -377,7 +393,13 @@ export function TripStep({
           : 'Выберите город, из которого едете';
       return (
         <Screen>
-          <WizardHeader step={STEP} title={FROM_TITLE} subtitle={subtitle} />
+          <WizardHeader
+            step={STEP}
+            title={FROM_TITLE}
+            subtitle={subtitle}
+            backLabel={backLabel}
+            onBack={onBack}
+          />
           <div className={styles.content}>
             {noticeLine}
             <ul className={styles.list}>
@@ -417,6 +439,8 @@ export function TripStep({
             step={STEP}
             title="Выберите рейс"
             subtitle={routeSubtitle(view.city, fromCity)}
+            backLabel={backLabel}
+            onBack={onBack}
           />
           <div className={styles.content}>
             {fromCity.length > 0 ? (
@@ -435,10 +459,20 @@ export function TripStep({
           query={query}
           onQueryChange={onQueryChange}
           onSubmit={() => onOpen({ name: 'results' })}
+          onBack={onBack}
+          backLabel={backLabel}
         />
       );
 
     case 'results':
-      return <ProviderResults eventId={eventId} query={query} onPick={onPick} onBack={onBack} />;
+      return (
+        <ProviderResults
+          eventId={eventId}
+          query={query}
+          onPick={onPick}
+          onBack={onBack}
+          backLabel={backLabel}
+        />
+      );
   }
 }

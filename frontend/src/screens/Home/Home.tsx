@@ -30,7 +30,7 @@ function asAdmin(event: EventSummary, filter: Filter): boolean {
   return filter === 'admin' || !event.is_participant;
 }
 
-/** «Мои группы» — стартовый экран, поэтому без кнопки «Назад». Вкладка — в `?filter=admin`. */
+/** «Мои группы» — стартовый экран: без ссылки «Назад» и других надписей сверху. */
 export function Home() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();

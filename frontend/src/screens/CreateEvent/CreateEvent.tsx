@@ -9,7 +9,7 @@ import { EMPTY_EVENT_FORM, formToCreate } from '../EventForm/eventForm';
 
 /** Создание группы `/events/new` → управление группой (с заменой: «Назад» — на «Мои группы»). */
 export function CreateEvent() {
-  useBack('/');
+  const back = useBack('/');
   const replace = useReplace();
   const create = useCreateEvent();
 
@@ -18,7 +18,8 @@ export function CreateEvent() {
   return (
     <Screen>
       <ScreenHeader
-        eyebrow="Новая группа"
+        eyebrow="Мои группы"
+        onBack={back}
         title="Создать группу"
         subtitle="Вы станете организатором. Участники присоединятся по приглашению"
       />

@@ -13,7 +13,6 @@ import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { TripInfo } from '../../ui/TripInfo/TripInfo';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import {
   readTripFilters,
   setTripArrival,
@@ -64,7 +63,7 @@ export function Trips() {
   if (event.isPending || (isAdmin && board.isPending)) {
     return (
       <Screen>
-        <ScreenHeader eyebrow="Администратор" title="Рейсы и табло" onEyebrowClick={back} />
+        <ScreenHeader eyebrow="Управление группой" onBack={back} title="Рейсы и табло" />
         <div className={styles.content} aria-busy="true">
           <Skeleton height={54} />
           <Skeleton height={160} count={2} />
@@ -87,10 +86,10 @@ export function Trips() {
   return (
     <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow="Управление группой"
+        onBack={back}
         title="Рейсы и табло"
         subtitle="Расписание, статусы и количество людей"
-        onEyebrowClick={back}
       />
       <div className={styles.content}>
         <Button icon={<Icon icon={Plus} />} onClick={add}>
@@ -184,7 +183,6 @@ export function Trips() {
           >
             Обновить
           </Button>
-          <AdminBackButton onClick={back} />
         </div>
       </div>
     </Screen>

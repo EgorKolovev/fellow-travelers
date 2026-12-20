@@ -1,6 +1,6 @@
 import { ArrowRight, X } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { ApiError, isApiErrorCode, isUnauthorized } from '../../api/errors';
 import { useCreateTrip, useDeleteTrip, useEvent, useTrips, useUpdateTrip } from '../../api/hooks';
 import type { Trip } from '../../api/types';
@@ -33,7 +33,6 @@ import { Skeleton } from '../../ui/Skeleton/Skeleton';
 import { TextInput } from '../../ui/TextInput/TextInput';
 import { EventErrorScreen, NotAdminScreen } from '../ErrorScreen/EventErrorScreen';
 import { OpenInTelegramScreen } from '../ErrorScreen/ErrorScreen';
-import { AdminBackButton } from '../AdminHub/AdminBackButton';
 import { LocationPicker } from './LocationPicker';
 import {
   apiFieldsToTripForm,
@@ -82,11 +81,9 @@ export function TripForm() {
   const trip = trips.data?.find((t) => t.id === tripId);
   if (!trip) {
     return (
-      <Screen center>
+      <Screen>
+        <ScreenHeader eyebrow="Рейсы и табло" onBack={back} title="Рейсы и табло" />
         <EmptyState title="Рейс не найден" text="Возможно, его уже удалили" />
-        <div className={styles.footer}>
-          <Button onClick={back}>К рейсам группы</Button>
-        </div>
       </Screen>
     );
   }
@@ -101,7 +98,6 @@ interface EditorProps {
 }
 
 function TripEditor({ eventId, trip, onDone }: EditorProps) {
-  const navigate = useNavigate();
   const [values, setValues] = useState<TripFormValues>(() =>
     trip ? tripToForm(trip) : EMPTY_TRIP_FORM,
   );
@@ -184,10 +180,10 @@ function TripEditor({ eventId, trip, onDone }: EditorProps) {
   return (
     <Screen>
       <ScreenHeader
-        eyebrow="Администратор"
+        eyebrow="Рейсы и табло"
+        onBack={onDone}
         title={trip ? `Рейс ${formatTripNumber(trip.number, trip.mode)}` : 'Новый рейс'}
         subtitle={`Время — местное, по часовому поясу ${pointWordGenitive(pointKind)}`}
-        onEyebrowClick={onDone}
       />
       <Form onSubmit={submit} aria-busy={save.isPending}>
         <FormFields>
@@ -300,7 +296,6 @@ function TripEditor({ eventId, trip, onDone }: EditorProps) {
           )}
         </div>
       )}
-      <AdminBackButton onClick={() => void navigate(`/events/${eventId}/admin`)} />
     </Screen>
   );
 }

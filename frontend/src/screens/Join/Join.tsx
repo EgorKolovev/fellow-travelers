@@ -16,7 +16,7 @@ const ALLOWED_RE = /^[A-Z0-9]*$/;
 /** Ввод кода приглашения → превью `/invite/:code`. */
 export function Join() {
   const navigate = useNavigate();
-  useBack('/');
+  const back = useBack('/');
   const [code, setCode] = useState('');
   const valid = isInviteCode(code);
   // Кириллица и знаки — частая ошибка при наборе: подсказываем сразу, а не молча блокируем кнопку.
@@ -30,6 +30,8 @@ export function Join() {
   return (
     <Screen>
       <ScreenHeader
+        eyebrow="Мои группы"
+        onBack={back}
         title="Вступить в группу"
         subtitle="Введите код из приглашения — 6 букв и цифр"
       />

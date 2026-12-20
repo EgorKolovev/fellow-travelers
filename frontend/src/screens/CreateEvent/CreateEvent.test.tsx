@@ -36,7 +36,7 @@ describe('CreateEvent', () => {
 
   it('шапка и проверка обязательных полей до отправки', async () => {
     renderCreate();
-    expect(screen.getByText('Новая группа')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Мои группы' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Создать группу' })).toBeInTheDocument();
     for (const section of ['Основное', 'Адрес мероприятия', 'Инструкция и связь']) {
       expect(screen.getByRole('heading', { name: section })).toBeInTheDocument();
@@ -64,6 +64,12 @@ describe('CreateEvent', () => {
     });
     expect(await screen.findByTestId('location')).toHaveTextContent(`/events/${EVENT_ID}/admin`);
     expect(router.state.historyAction).toBe('REPLACE');
+  });
+
+  it('«Мои группы» в шапке возвращает на предыдущую страницу', async () => {
+    renderCreate();
+    await userEvent.click(screen.getByRole('button', { name: 'Мои группы' }));
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 
   it('чат — только https://t.me/…', async () => {
